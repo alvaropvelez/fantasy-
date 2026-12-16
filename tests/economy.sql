@@ -61,8 +61,11 @@ begin
  exception when raise_exception then if sqlerrm<>'roster full' then raise; end if;end;
  update public.fantasy_ledger set day=day0-1;
  perform public.recompute_prices();perform public.recompute_prices();
- if (select price from public.players where id=pid)<>6.1 then raise exception 'cotización';end if;
- if public.fantasy_action(l,b,gen_random_uuid(),'sell',pid,61)<>1481 then raise exception 'venta'; end if;
+ -- Precio = valor por rendimiento (fórmula original) + 0,1 M por el voto neto de compra.
+ select (round(least(15,greatest(3,5.5+0.6*coalesce(avg(points) filter (where minutes>0),0)+0.03*sum(points)))*2)*5)::int+1 into pid2
+  from public.player_stats where player_id=pid;
+ if (select (price*10)::int from public.players where id=pid)<>pid2 then raise exception 'cotización';end if;
+ if public.fantasy_action(l,b,gen_random_uuid(),'sell',pid,pid2)<>1420+pid2 then raise exception 'venta'; end if;
  update public.fantasy_market set day=day0-1;
  perform public.rotate_market(l);
  if exists(select from public.fantasy_market where day=day0 and player=any(ids)) then raise exception 'repetición';end if;

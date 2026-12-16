@@ -1109,7 +1109,176 @@ function localStore(){
    onSnapshot:fn=>watch('config',()=>fn({exists:true,data:()=>copyLocal(data.config.main)}))})
  };
 }
-let db,user,uid,admin=false,demo=false,ready=false,failed=false;
+let db,user,uid,admin=false,demo=false,ready=false,failed=false,server=false;
+// Modo servidor: la web publicada fuera de Claude (GitHub Pages) habla con Supabase.
+// La identidad es la sesión de Supabase Auth; el servidor recalcula saldo, precios y cláusulas.
+const SB_URL='https://aapigqdhxabepzewewpe.supabase.co',SB_KEY='sb_publishable_CxGdSgcXZRkMd4QX2X3Gaw__fpUWer7';
+const SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';
+const wantsServer=()=>typeof window.claude==='undefined'&&typeof location!=='undefined'&&!!location.hostname
+ &&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&!new URLSearchParams(location.search||'').has('demo');
+let sb=null,lid=null,myVersion=0,saveRequest=null;
+const rid=()=>crypto.randomUUID();
+const serverError=e=>{
+ const m=String(e?.message||e||'');
+ if(/JWT|session|sesión|28000/i.test(m))return 'Tu sesión ha caducado. Vuelve a entrar.';
+ return m.replace(/^.*?ERROR:\s*/,'')||'No se pudo completar la operación.';
+};
+async function svRpc(name,args){
+ const {data,error}=await sb.rpc(name,args);
+ if(error)throw Error(serverError(error));
+ return data;
+}
+function serverStore(first){
+ let data=first;
+ const observers={};
+ const watch=(key,fn)=>{observers[key]=fn;fn()};
+ const notify=()=>{for(const k of Object.keys(observers))observers[k]()};
+ const take=s=>{data=s;myVersion=s.version;profiles=s.profiles||{};admin=s.role==='owner';document.body.classList.toggle('admin',admin)};
+ take(first);
+ async function refresh(){take(await svRpc('league_snapshot',{lid}));notify()}
+ return {
+  refresh,
+  rotate:()=>{},
+  trade:async op=>{
+   await svRpc('league_play',{lid,request:rid(),kind:op.kind,pid:op.id??null,expected10:op.cost??null,seller:op.from||null});
+   await refresh();
+  },
+  collection:col=>({onSnapshot:fn=>watch(col,()=>fn({docs:Object.entries(data[col]||{}).map(([id,item])=>({id,data:()=>copyLocal(item)}))}))}),
+  doc:path=>({
+   set:async value=>{
+    const [col,id]=path.split('/');
+    if(col==='teams'){
+     // Un reintento del mismo borrador reutiliza el identificador: el servidor no cobra dos veces.
+     const body=JSON.stringify(value);
+     if(!saveRequest||saveRequest.body!==body||saveRequest.version!==myVersion)saveRequest={body,version:myVersion,id:rid()};
+     const r=await svRpc('league_save',{lid,team:value,base_version:myVersion,request:saveRequest.id});
+     saveRequest=null;
+     data.teams[id]={...value,cash10:r.cash10};myVersion=r.version;
+     observers.teams?.();
+     setTimeout(()=>refresh().catch(()=>{}),800);
+     return;
+    }
+    if(col==='points'){
+     if(data.points[id])await svRpc('league_round_edit',{lid,n:Number(id.slice(1)),pts:value.pts||{},bench_manual:value.benchManual||{},coach_scores:value.coachScores||{}});
+     else await svRpc('league_close_round',{lid});
+     return refresh();
+    }
+    if(col==='config'){
+     if(value.name&&value.name!==data.config.main.name)await svRpc('league_rename',{lid,p_name:value.name});
+     return refresh();
+    }
+    throw Error('En esta liga los jugadores vienen de los datos oficiales.');
+   },
+   delete:async()=>{throw Error('En esta liga los jugadores vienen de los datos oficiales.')},
+   onSnapshot:fn=>watch('config',()=>fn({exists:true,data:()=>copyLocal(data.config.main)}))
+  })
+ };
+}
+function svLoadLibrary(){
+ return new Promise((ok,ko)=>{
+  if(window.supabase?.createClient)return ok();
+  const s=document.createElement('script');s.src=SB_LIB;s.onload=ok;s.onerror=()=>ko(Error('No se pudo cargar el acceso. Revisa tu conexión.'));
+  document.head.appendChild(s);
+ });
+}
+// Pantalla propia de acceso y ligas, antes de que cargue la app.
+function svGate(html){
+ let g=$('#gate');
+ if(!g){
+  g=document.createElement('div');g.id='gate';
+  g.setAttribute('style','position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px 16px');
+  document.body.appendChild(g);
+  g.addEventListener('submit',e=>e.preventDefault());
+ }
+ g.hidden=false;
+ g.innerHTML='<div class="panel" style="max-width:460px;margin:6vh auto;display:grid;gap:14px"><h2 style="margin:0">Once Fantasy</h2>'+html+'</div>';
+ return g;
+}
+const svCloseGate=()=>{const g=$('#gate');if(g)g.hidden=true};
+const svField=(id,label,attrs='')=>'<label style="display:grid;gap:6px">'+label+'<input id="'+id+'" '+attrs+' style="font-size:16px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--text)"></label>';
+function svAskEmail(note=''){
+ const g=svGate((note?'<p class="notice">'+esc(note)+'</p>':'')+'<p>Entra con tu email. Te mandamos un enlace para iniciar sesión, sin contraseña.</p>'
+  +svField('gEmail','Email','type="email" autocomplete="email" inputmode="email" required')
+  +'<button id="gSend">Enviarme el enlace</button><p class="mut" id="gMsg"></p>'
+  +'<p class="mut">¿Solo quieres probar? <a href="?demo">Abre la demo</a>.</p>');
+ g.querySelector('#gSend').onclick=async()=>{
+  const email=$('#gEmail').value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(email))return $('#gMsg').textContent='Escribe un email válido.';
+  $('#gSend').disabled=true;$('#gMsg').textContent='Enviando…';
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname+location.search}});
+  $('#gSend').disabled=false;
+  $('#gMsg').textContent=error?serverError(error):'Listo. Abre el enlace del email en este mismo dispositivo.';
+ };
+}
+async function svChooseLeague(note=''){
+ const leagues=await svRpc('league_list',{});
+ const invite=new URLSearchParams(location.search||'').get('invite')||'';
+ const list=leagues.map(l=>'<button class="ghost" data-lid="'+esc(l.id)+'" style="text-align:left">'+esc(l.name)+' <small class="mut">· '+(l.division===1?'Primera':'Segunda')+' · '+l.members+' mánager'+(l.members===1?'':'s')+'</small></button>').join('');
+ const g=svGate((note?'<p class="notice">'+esc(note)+'</p>':'')
+  +(list?'<h3 style="margin:0">Tus ligas</h3>'+list:'<p>Todavía no estás en ninguna liga.</p>')
+  +'<h3 style="margin:8px 0 0">Unirme con un código</h3>'+svField('gCode','Código de invitación','autocomplete="off" value="'+esc(invite)+'"')
+  +svField('gAlias','Tu alias en la liga','maxlength="24" autocomplete="nickname"')
+  +'<button id="gJoin">Unirme</button>'
+  +'<h3 style="margin:8px 0 0">Crear una liga</h3>'+svField('gName','Nombre de la liga','maxlength="40"')
+  +'<label style="display:grid;gap:6px">División<select id="gDiv" style="font-size:16px;padding:11px;border-radius:12px"><option value="1">Primera · LaLiga EA Sports</option><option value="2">Segunda · LaLiga Hypermotion</option></select></label>'
+  +'<button id="gCreate" class="ghost">Crear liga</button><p class="mut" id="gMsg"></p>'
+  +'<button class="link" id="gOut">Cerrar sesión</button>');
+ const busy=async(fn)=>{for(const b of g.querySelectorAll('button'))b.disabled=true;$('#gMsg').textContent='Un momento…';
+  try{await fn()}catch(e){$('#gMsg').textContent=serverError(e)}finally{for(const b of g.querySelectorAll('button'))b.disabled=false}};
+ g.querySelectorAll('[data-lid]').forEach(b=>b.onclick=()=>busy(()=>svOpenLeague(b.dataset.lid)));
+ $('#gJoin').onclick=()=>busy(async()=>{
+  const id=await svRpc('league_join',{p_code:$('#gCode').value,p_alias:$('#gAlias').value});
+  history.replaceState(null,'',location.pathname);
+  await svOpenLeague(id);
+ });
+ $('#gCreate').onclick=()=>busy(async()=>svOpenLeague(await svRpc('league_create',{p_name:$('#gName').value,p_division:Number($('#gDiv').value),p_alias:$('#gAlias').value})));
+ $('#gOut').onclick=async()=>{await sb.auth.signOut();try{localStorage.removeItem('once.server.league')}catch{};svAskEmail()};
+}
+async function svOpenLeague(id){
+ const snap=await svRpc('league_snapshot',{lid:id});
+ lid=id;try{localStorage.setItem('once.server.league',id)}catch{}
+ if(db)return location.reload();
+ db=serverStore(snap);
+ uid=snap.me;
+ user={profiles:async ids=>Object.fromEntries(ids.map(i=>[i,profiles[i]||{name:'Mánager'}]))};
+ svCloseGate();
+ const bar=$('#mode')?.parentElement;
+ if(bar&&!$('#leagueMenu')){
+  const b=document.createElement('button');b.id='leagueMenu';b.className='ghost';b.textContent='Ligas';
+  b.onclick=()=>svLeagueMenu();bar.insertBefore(b,$('#mode'));
+ }
+ listenAll();
+}
+function svLeagueMenu(){
+ const owner=admin;
+ modal('Liga',`<p><b>${esc(C.name||'')}</b></p>
+  ${owner?'<p>Invita a tus amigos con un enlace. Caduca en 7 días.</p><div class="acts"><button data-action="confirm">Crear enlace de invitación</button></div><p id="inviteOut" class="notice" hidden></p>':''}
+  <div class="acts"><button class="ghost" id="otherLeagues">Cambiar de liga</button><button class="ghost" id="signOut">Cerrar sesión</button></div>`,async()=>{
+  try{
+   const code=await svRpc('league_invite',{lid});
+   const link=location.origin+location.pathname+'?invite='+code;
+   const out=$('#inviteOut');out.hidden=false;
+   out.innerHTML='Código <b>'+esc(code)+'</b><br><span style="word-break:break-all">'+esc(link)+'</span> <button class="link" id="copyInvite">Copiar</button>';
+   $('#copyInvite').onclick=()=>navigator.clipboard?.writeText(link).then(()=>toast('Enlace copiado'),()=>toast('Cópialo a mano'));
+  }catch(e){toast(serverError(e))}
+ });
+ $('#otherLeagues').onclick=()=>{dismiss();try{localStorage.removeItem('once.server.league')}catch{};location.reload()};
+ $('#signOut').onclick=async()=>{dismiss();await sb.auth.signOut();try{localStorage.removeItem('once.server.league')}catch{};location.reload()};
+}
+async function startServer(){
+ server=true;
+ await svLoadLibrary();
+ sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session)return svAskEmail();
+ let saved='';try{saved=localStorage.getItem('once.server.league')||''}catch{}
+ const invite=new URLSearchParams(location.search||'').get('invite');
+ if(saved&&!invite){
+  try{return await svOpenLeague(saved)}catch{try{localStorage.removeItem('once.server.league')}catch{}}
+ }
+ return svChooseLeague();
+}
+
 let P={},T={},J={},C={},playerTotals=new Map(),profiles={};
 let draft,baseTeam,saving=false,conflict=false,undoStack=[],favorites=new Set(),quotes={};
 let view='home',layout='pitch',display='price',replacement='',confirmAction;
@@ -1480,9 +1649,9 @@ function playerDetail(id){
  if(onField)buttons=option('replace','Sustituir')+option('drop','Pasar a reservas',true);
  else if(sub)buttons=option('start','Pasar al once')+option('swap','Cambiar suplente',true)+option('drop','Pasar a reservas',true);
  else if(owned(id))buttons=option('seat','Al banquillo')+option('start','Pasar al once',true)+option('sell','Vender',true);
- else if(demo&&owner)buttons=`<button data-action="clause" data-id="${esc(id)}">Clausulazo · ${fmt(clause10(T[owner],id)/10)}</button>`;
+ else if((demo||server)&&owner)buttons=`<button data-action="clause" data-id="${esc(id)}">Clausulazo · ${fmt(clause10(T[owner],id)/10)}</button>`;
  else buttons=isListed(id)?option('buy','Ver fichaje'):'<small>Fuera de la rotación de hoy</small>';
- if(demo&&owned(id))buttons+=`<button class="ghost" data-action="boost" data-id="${esc(id)}">Proteger · ${fmt(clause10(draft,id)/10)}</button>`;
+ if((demo||server)&&owned(id))buttons+=`<button class="ghost" data-action="boost" data-id="${esc(id)}">Proteger · ${fmt(clause10(draft,id)/10)}</button>`;
  modal('Ficha de jugador',`
   <div class="player-card line">${shirt(p)}<div class="grow"><h2>${esc(p.name)}</h2><small>${p.pos} · ${esc(p.team)}</small></div>${uid?star(id):''}</div>
   <div class="summary line">
@@ -2015,12 +2184,14 @@ function logSales(data,team){
 }
 function executeOp(op){
  dismiss();
- if(!demo||dirty()||failed||saving||conflict)return toast('Guarda primero los cambios del equipo.');
- try{db.trade(op);toast(op.kind==='reward'?'Has recibido 500.000 €':'Operación confirmada')}
+ if(!(demo||server)||dirty()||failed||saving||conflict)return toast('Guarda primero los cambios del equipo.');
+ const done=()=>toast(op.kind==='reward'?'Has recibido 500.000 €':'Operación confirmada');
+ if(server)return Promise.resolve().then(()=>db.trade(op)).then(done,e=>toast(e.message));
+ try{db.trade(op);done()}
  catch(e){toast(e.message)}
 }
 function boost(id){
- if(!demo||!owned(id))return;
+ if(!(demo||server)||!owned(id))return;
  if(dirty()){dismiss();return toast('Guarda antes tu equipo para protegerlo.')}
  modal('Subir cláusula',`<p>${esc(P[id].name)} · ${fmt(clause10(draft,id)/10)}</p>
  <label>Inversión en millones<input id="amount" type="number" step="0.1" min="0.1" max="${cash(draft)}" value="1"></label>
@@ -2250,7 +2421,7 @@ function renderHome(){
  <div class="pills shortcuts"><button class="ghost" data-action="clubs">${icon('shirt')} Clubes</button><button class="ghost" data-action="transfers">${icon('swap')} Fichajes</button><button class="ghost" data-action="world">${icon('cup')} Mundial</button></div></div>
  <div class="panel calendar">${fixtureList()}</div>
  </div><div class="stack">
- ${demo?`<div class="panel daily"><small>PREMIO DIARIO · 00:00 MADRID</small><h2>+500.000 €</h2>
+ ${demo||server?`<div class="panel daily"><small>PREMIO DIARIO · 00:00 MADRID</small><h2>+500.000 €</h2>
  <button data-action="reward" ${claimed?'disabled':''}>${claimed?'Cobrado hoy':'Cobrar recompensa'}</button></div>`:''}
  <div class="panel"><div class="line"><h2 class="grow">Copa de tramos</h2>${icon('cup')}</div>
  <p class="mut">Cada cinco jornadas tienes otra oportunidad de ganar un título.</p>
@@ -2387,31 +2558,17 @@ function received(key){
  if(key==='teams'||key==='points'||!profileRequest)loadProfiles();
  render();
 }
-async function start(){
- const timeout=setTimeout(()=>{if(!ready&&!failed)fail('La liga tarda en responder. Comprueba tu conexión.')},12000);
- try{
-  demo=typeof window.claude==='undefined';
-  if(demo){
-   uid='local';admin=true;db=localStore();
-   const rotate=()=>{try{db.rotate()}catch(e){toast(e.message)}};
-   document.addEventListener('visibilitychange',rotate);
-   window.setInterval?.(rotate,60000);
-   profiles={local:{name:'Mánager local'},a:{name:'Paula'},b:{name:'Hugo'},c:{name:'Nico'},d:{name:'Marta'}};
-  }else{
-   db=await window.claude.use('db');
-   user=await window.claude.use('user');
-   uid=await user.id();
-   try{admin=!!(uid&&(await user.canEdit()||await user.isOwner()))}catch{admin=false}
-  }
+let startTimer;
+function listenAll(){
   document.body.classList.toggle('admin',admin);
   document.body.classList.toggle('demo',demo);
-  $('#mode').textContent=demo?'Demo local':uid?'Mi liga':'Lectura';
+  $('#mode').textContent=demo?'Demo local':server?(C.name||'Mi liga'):uid?'Mi liga':'Lectura';
   const receive=(name,fn)=>snap=>{
    if(snap.metadata?.fromCache)return;
    fn(snap);received(name);
-   if(ready)clearTimeout(timeout);
+   if(ready)clearTimeout(startTimer);
   };
-  const error=()=>{clearTimeout(timeout);fail('No se pudieron sincronizar todos los datos. Guardado en pausa.')};
+  const error=()=>{clearTimeout(startTimer);fail('No se pudieron sincronizar todos los datos. Guardado en pausa.')};
   const docs=s=>Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));
   const listen=(name,fn)=>db.collection(name).onSnapshot(receive(name,fn),error);
   listen('players',s=>manual=docs(s));
@@ -2427,8 +2584,32 @@ async function start(){
   listen('teams',s=>T=docs(s));
   listen('points',s=>J=docs(s));
   db.doc('config/main').onSnapshot(receive('config',d=>C=d.exists?{...d.data()}:{}),error);
+  if(server)$('#mode').textContent=C.name||'Mi liga';
+}
+async function start(){
+ startTimer=setTimeout(()=>{if(!ready&&!failed)fail('La liga tarda en responder. Comprueba tu conexión.')},12000);
+ try{
+  if(wantsServer()){
+   clearTimeout(startTimer);
+   try{await startServer()}catch(e){svGate('<p class="notice">'+esc(serverError(e))+'</p><button onclick="location.reload()">Reintentar</button>')}
+   return;
+  }
+  demo=typeof window.claude==='undefined';
+  if(demo){
+   uid='local';admin=true;db=localStore();
+   const rotate=()=>{try{db.rotate()}catch(e){toast(e.message)}};
+   document.addEventListener('visibilitychange',rotate);
+   window.setInterval?.(rotate,60000);
+   profiles={local:{name:'Mánager local'},a:{name:'Paula'},b:{name:'Hugo'},c:{name:'Nico'},d:{name:'Marta'}};
+  }else{
+   db=await window.claude.use('db');
+   user=await window.claude.use('user');
+   uid=await user.id();
+   try{admin=!!(uid&&(await user.canEdit()||await user.isOwner()))}catch{admin=false}
+  }
+  listenAll();
  }catch{
-  clearTimeout(timeout);
+  clearTimeout(startTimer);
   fail('No se pudo abrir la liga. Comprueba tu sesión y permisos en Claude.');
  }
 }

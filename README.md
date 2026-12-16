@@ -95,6 +95,22 @@ Antes de actualizar configura el mismo secreto aleatorio de al menos 32 bytes en
 
 En Supabase, `sync_log.summary.pending_stats` enumera los partidos incompletos detectados en esa ejecución. Se dejan pendientes para otro intento. El límite `MAX_REQUESTS` se aplica por ejecución, no en conjunto a todas las llamadas de un día. Los partidos que una versión anterior marcó como procesados no se reprocesan automáticamente.
 
+## Modo servidor (Supabase Auth)
+
+Si `web/index.html` se abre fuera de Claude y fuera de `localhost` (por ejemplo en GitHub Pages), la web entra en **modo servidor**: pide el email, inicia sesión con un enlace de Supabase Auth y trabaja con las funciones de [`20261216230100_league_server.sql`](supabase/migrations/20261216230100_league_server.sql). Con `?demo` en la dirección se abre la demo local.
+
+- La identidad sale siempre de `auth.uid()`. Las tablas siguen cerradas a `anon` y `authenticated`; solo se puede llamar a las funciones `league_*`.
+- `league_create` y `league_join` dan de alta, reparten 18 jugadores libres de la división con un once 4-4-2 válido y 1500 de saldo, todo en una transacción.
+- `league_invite` crea un código aleatorio que caduca en 7 días (30 usos como máximo). El enlace es `…/web/?invite=CÓDIGO`.
+- `league_save` recibe el once, el banquillo y las reservas, compra las ofertas nuevas y vende lo que desaparece en la misma transacción. Valida formación, portero único, 3 por club, 4 suplentes y 25 fichas. Ignora el saldo, los precios y las cláusulas que envíe el navegador. Pide la versión del equipo y un identificador de operación para los reintentos.
+- `league_play` cubre premio diario, protección y clausulazo sobre `fantasy_action`.
+- `league_close_round` (solo el creador) congela onces y banquillos; `league_snapshot` devuelve la liga con la misma forma de colecciones que usa la web y calcula `apts` y `benchStats` con `jornada_export`, sin tarea externa.
+- La clave publicable de Supabase va en el HTML a propósito: es pública y solo permite llamar a esas funciones con sesión.
+
+Puesta en marcha: GitHub Pages sirviendo la rama, y en Supabase → Authentication → URL Configuration, la URL de la web como *Site URL* y en *Redirect URLs*. El correo integrado de Supabase envía pocos emails por hora; para más de un puñado de amigos conviene configurar un SMTP propio.
+
+Pruebas: `node --test tests/*.test.mjs` incluye `tests/server.test.mjs` (adaptador con Supabase simulado). [`tests/league_server.sql`](tests/league_server.sql) prueba el servidor con dos cuentas y una externa en una base desechable con los roles de Supabase y `auth.uid()` simulado.
+
 ## Arranque de una liga nueva
 
 1. Aplica en orden las [migraciones](supabase/migrations/). Configura los valores de la tercera migración para el proyecto en tu entorno de despliegue. Mantén las claves fuera del repositorio.

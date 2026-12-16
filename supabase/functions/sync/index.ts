@@ -28,11 +28,16 @@ const check = (r: { error: any }) => { if (r.error) throw new Error("DB: " + r.e
 Deno.serve(async (request) => {
   if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
   const token = Deno.env.get("SYNC_SECRET") ?? "";
+  const header = request.headers.get("X-Sync-Secret") ?? "";
   const enc = new TextEncoder();
-  const expected = enc.encode(token), presented = enc.encode(request.headers.get("X-Sync-Secret") ?? "");
-  if (token.length < 32 || expected.length !== presented.length || !timingSafeEqual(expected, presented)) {
-    return new Response(null, { status: 403 });
+  const expected = enc.encode(token), presented = enc.encode(header);
+  let allowed = token.length >= 32 && expected.length === presented.length && timingSafeEqual(expected, presented);
+  // Sin SYNC_SECRET en Edge, se compara con fantasy_sync_secret de Vault (el mismo que envía el cron).
+  if (!allowed && token.length === 0 && header.length >= 32) {
+    const { data, error } = await sb.rpc("sync_secret_ok", { presented: header });
+    allowed = !error && data === true;
   }
+  if (!allowed) return new Response(null, { status: 403 });
   // Un mismo worker puede atender varias ejecuciones, incluso simultáneas.
   let used = 0;
   async function af(path: string, params: Record<string, string | number>) {
@@ -152,8 +157,10 @@ Deno.serve(async (request) => {
     check(await sb.rpc("recompute_prices"));
     out.ok = true;
   } catch (e) {
-    out.ok = false;
-    out.error = e instanceof Budget ? "Límite de peticiones de esta ejecución alcanzado" : String((e as Error).message ?? e);
+    // Llegar al límite de peticiones es normal durante la carga inicial: sigue en la próxima ejecución.
+    out.ok = e instanceof Budget;
+    out.budget = e instanceof Budget;
+    out.error = e instanceof Budget ? "Límite de peticiones de esta ejecución alcanzado; seguirá en la próxima" : String((e as Error).message ?? e);
   }
   out.requests = used;
   await sb.from("sync_log").insert({ requests: used, summary: out });

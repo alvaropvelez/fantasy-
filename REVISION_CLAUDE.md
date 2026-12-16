@@ -44,3 +44,18 @@ La versión anterior trataba el límite de peticiones como una ejecución correc
 
 ## Lo que sigue pendiente de `CLAUDE_NEXT.md`
 No se ha empezado ninguna de las tres partes: capa de servidor con sesión verificada, alta e invitaciones, persistencia de alineaciones en servidor, `fantasy_action` conectado, cierres automáticos, ranking mundial y palmarés. La decisión del punto 1 es previa a todo ello.
+
+## Entrega 1 de Claude (rama `claude/conectar-juego`)
+
+Aplicado en el Supabase del proyecto, en este orden: `bench_appearances`, `league_economy`, `review_fixes`, `league_server`, `sync_secret_vault`, `keep_order` y `secure_sync_cron`, con la función `sync` nueva desplegada entre medias.
+
+- Punto 1: modo servidor en `web/index.html` con Supabase Auth, pantalla de acceso, mis ligas, crear, unirse por código e invitar. Pendiente de publicar en GitHub Pages y de configurar las URL de Auth.
+- Punto 2: en modo servidor el saldo lo decide el servidor. El modo de documentos de Claude sigue igual.
+- Punto 3: `recompute_prices` = valor por rendimiento + demanda acumulada. `tests/economy.sql` actualizado a esa regla.
+- Punto 4: se puede vender un jugador inactivo o de otra división.
+- Punto 5: llegar al límite de peticiones vuelve a ser `ok: true` con `budget: true`.
+- Punto 6: el secreto del cron se genera dentro de Vault (`fantasy_sync_secret`) y la función lo comprueba con `sync_secret_ok()` si no hay `SYNC_SECRET` en Edge. Probado: con secreto llega a la sincronización; sin él, 403 y sin registro.
+
+Pruebas: 40/40 en Node (37 anteriores + 3 de `tests/server.test.mjs`); `bench.sql`, `economy.sql` y `league_server.sql` correctas en PostgreSQL 16 local. Falta una prueba real en navegador con dos cuentas cuando haya plantillas cargadas (hace falta la clave de API-Football).
+
+Sigue pendiente: entrenadores en modo servidor (`coaches` va vacío), cierre automático al empezar la jornada, puntos del banquillo en `total_points` y el ranking mundial (ahora solo cuenta el once), límites de frecuencia más finos, palmarés y temporadas, y todo `PUBLICACION.md`.
