@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { POSMAP, points, hasMatchData, matchRoles, cleanWindows } from "./football.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -26,6 +27,12 @@ const check = (r: { error: any }) => { if (r.error) throw new Error("DB: " + r.e
 
 Deno.serve(async (request) => {
   if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+  const token = Deno.env.get("SYNC_SECRET") ?? "";
+  const enc = new TextEncoder();
+  const expected = enc.encode(token), presented = enc.encode(request.headers.get("X-Sync-Secret") ?? "");
+  if (token.length < 32 || expected.length !== presented.length || !timingSafeEqual(expected, presented)) {
+    return new Response(null, { status: 403 });
+  }
   // Un mismo worker puede atender varias ejecuciones, incluso simultáneas.
   let used = 0;
   async function af(path: string, params: Record<string, string | number>) {
@@ -141,7 +148,7 @@ Deno.serve(async (request) => {
     }
     out.matches = matches;
     out.pending_stats = pending;
-    // 5. Precios según rendimiento
+    // 5. Cotización diaria por operaciones liquidadas
     check(await sb.rpc("recompute_prices"));
     out.ok = true;
   } catch (e) {
@@ -150,5 +157,5 @@ Deno.serve(async (request) => {
   }
   out.requests = used;
   await sb.from("sync_log").insert({ requests: used, summary: out });
-  return new Response(JSON.stringify(out), { status: out.ok ? 200 : 502, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(out.ok ? out : { ok: false, error: "Consulta el registro privado de sincronización." }), { status: out.ok ? 200 : 502, headers: { "Content-Type": "application/json" } });
 });

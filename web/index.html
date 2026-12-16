@@ -371,17 +371,95 @@ th:first-child,td:first-child{text-align:left}
 #benchEdit:not(:empty){margin-top:24px}
 #benchEdit p{margin:8px 0 14px}
 #entryFields .g3{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+/* Inicio, directorio y mercado */
+.welcome{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:radial-gradient(circle at 85% 50%,#25735d55 0 16%,transparent 16.3% 19%,#54f0ab16 19.3% 23%,transparent 23.3%),linear-gradient(112deg,#183c38,#142834);border-color:#295247;padding:26px}
+.welcome small,.daily small{color:var(--accent);font-weight:750;letter-spacing:1.4px;font-size:11px}
+.welcome .grow{flex-basis:240px}
+.welcome h2{font-size:clamp(23px,3vw,34px);margin:7px 0;overflow-wrap:anywhere}
+.welcome p{margin:0;color:#ccded9;font-size:14px}
+.hub{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(280px,1fr);align-items:start;gap:18px;margin-top:18px}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.pills,.acts,footer{display:flex;flex-wrap:wrap;gap:7px}
+.pills button{padding-inline:13px;font-size:13px}
+.shortcuts{margin:12px 0}
+.shortcuts button{flex:auto}
+.awards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:17px 0}
+.awards button{min-height:110px;flex-direction:column;gap:2px;align-items:flex-start;padding:12px;background:linear-gradient(135deg,#252f42,#1a2331)}
+.awards .ico{margin-bottom:10px;color:var(--accent);width:22px;height:22px}
+.awards button:nth-child(even) .ico{color:var(--amber)}
+.daily{background:linear-gradient(120deg,#1f3025,#16252e);border-color:#374738}
+.daily h2{font-size:30px;margin:8px 0 15px}
+.daily button{width:100%}
+.calendar select{width:auto;max-width:49%;font-size:13px}
+.calendar>small{margin:7px 0 14px}
+.match{display:grid;grid-template-columns:minmax(0,1fr) 32px 115px 32px minmax(0,1fr);align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--line);font-size:14px;font-weight:650}
+.match span:first-child{text-align:right}
+.match .kick{text-align:center;font-size:12px;font-weight:500}
+.kick b{display:block;font-size:16px}
+.clubGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:14px}
+.clubGrid button{min-height:62px;text-align:left;justify-content:flex-start;padding:8px}
+dialog summary{padding:10px 0;cursor:pointer}
+dialog .item{border-bottom:1px solid var(--line)}
+dialog label,.chart,.history,#offerNote{margin:12px 0}
+.history{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr))}
+.chart{padding:12px;border-radius:12px;background:var(--soft)}
+.chart svg{width:100%;color:var(--accent)}
+#chart .pills{margin-top:8px}
+#chart .pills button{font-size:12px;min-height:35px;padding-inline:9px}
+.dates{max-height:160px;overflow:auto}
+#squadInfo{padding:15px 16px 0;gap:20px}
+#squadInfo .link{margin:0;min-height:26px;max-width:100%;justify-content:flex-start}
+.roleFlag{font-size:10px;color:#dcffb3}
+.row:empty{display:none}
+.row:has(.tok:nth-child(6)) .kit{width:min(11vw,49px)}
+footer .link{margin-left:0}
+footer{justify-content:space-between}
+#v-home>.panel .pills button{min-height:46px}
+@media(max-width:820px){
+ .hub{grid-template-columns:minmax(0,1fr);margin-top:10px}
+ .stack,.hub{gap:10px}
+ .hub .stack{display:contents}
+ .daily{grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:3px;align-items:center}
+ .daily h2{font-size:22px;margin:2px 0}
+ .daily small{font-size:9px}
+ .daily button{grid-column:2;grid-row:1/3;font-size:13px}
+ .awards button{font-size:12px;padding:10px 4px;align-items:center;min-height:94px}
+ .awards small{font-size:11px}
+ .match{grid-template-columns:minmax(0,1fr) 21px 85px 21px minmax(0,1fr);gap:5px;font-size:12px}
+ .match .crest{width:21px}
+ .match .kick{font-size:10px}
+ .kick b{font-size:14px}
+ .shortcuts button{font-size:12px;padding:0 6px}
+ .shortcuts .ico{width:15px}
+ #squadInfo{padding:10px 10px 0;gap:10px;font-size:13px}
+ #squadInfo small{font-size:11px}
+ .welcome .pills{width:100%}
+ .welcome .pills button{flex:1}
+}
+@media(max-width:500px){
+ .awards{gap:5px}
+ .awards b{font-size:11.5px}
+ .row:has(.tok:nth-child(6)) .tag,.row:has(.tok:nth-child(6)) small{font-size:9px;padding-inline:1px}
+ .roleFlag{font-size:9px}
+ .row:has(.tok:nth-child(6)) .roleFlag{font-size:8px}
+ #v-home h2{font-size:17px}
+ #v-home .welcome h2{font-size:24px}
+ #v-home .daily h2{font-size:22px}
+ .clubGrid button{font-size:12px}
+ footer{gap:4px}
+}
+
 </style></head>
 <body>
 <header>
  <div class="wrap bar">
-  <button class="brand plain" data-go="team" aria-label="Once Fantasy, ir a mi equipo">
+  <button class="brand plain" data-go="home" aria-label="Once Fantasy, ir a Inicio">
     <svg viewBox="0 0 42 36" width="38" aria-hidden="true"><path fill="currentColor" d="M7 2h13L9 34H0L8 10H4zm19 0h13L28 34h-9l8-24h-4z"/></svg>ONCE<span>FANTASY</span>
   </button>
   <nav aria-label="Secciones">
-   <button data-go="team" aria-current="page"><i data-icon="shirt"></i>Mi equipo</button>
+   <button data-go="home" aria-current="page"><i data-icon="field"></i>Inicio</button><button data-go="team"><i data-icon="shirt"></i>Mi equipo</button>
    <button data-go="market"><i data-icon="swap"></i>Mercado</button>
-   <button data-go="table"><i data-icon="cup"></i>Clasificación</button>
+   <button data-go="table"><i data-icon="cup"></i>Liga</button>
    <button data-go="rounds"><i data-icon="calendar"></i>Jornadas</button>
   </nav>
   <div class="tools">
@@ -401,11 +479,12 @@ th:first-child,td:first-child{text-align:left}
    </div>
    <div class="metrics" id="metrics"></div>
  </div>
- <section class="view" id="v-team" aria-label="Mi equipo">
+ <section class="view" id="v-home" aria-label="Inicio"></section>
+ <section class="view" hidden id="v-team" aria-label="Mi equipo">
   <div class="dashboard">
    <div class="board panel">
     <div id="grant" class="notice" hidden></div>
-    <div class="toolbar line">
+    <div id="squadInfo" class="line"></div><div class="toolbar line">
      <label class="picker"><i data-icon="formation"></i><select id="formation" aria-label="Formación"></select><i data-icon="down"></i></label>
      <div class="switch" id="display">
       <button data-display="price">Precio</button>
@@ -441,6 +520,7 @@ th:first-child,td:first-child{text-align:left}
   </div>
  </section>
  <section class="view panel" id="v-market" hidden aria-label="Mercado">
+  <div class="pills shortcuts"><button class="ghost" data-action="offerMode" id="offerMode">Hoy</button><button class="ghost" id="catalogMode" data-action="catalogMode">Catálogo</button><button class="ghost" data-action="rivals" id="rivals">Cláusulas</button><button class="ghost" data-action="transfers">Fichajes</button></div><div id="offerNote" class="mut"></div>
   <div class="line market-head">
    <div class="search"><i data-icon="search"></i><input id="fq" type="search" placeholder="Buscar jugador o club" aria-label="Buscar jugador o club"></div>
    <button id="onlyFav" class="ghost" aria-pressed="false" data-action="favorites"><i data-icon="star"></i> Favoritos</button>
@@ -465,7 +545,7 @@ th:first-child,td:first-child{text-align:left}
  </section>
  <section class="view panel" id="v-table" hidden aria-label="Clasificación">
   <div class="line caption"><h2 id="tableTitle">Liga</h2><select id="ranking" aria-label="Clasificación por jornada"></select></div>
-  <div id="standings"></div>
+  <div class="pills"><button class="ghost" data-action="cup">Copa de tramos</button><button class="ghost" data-action="world">Mundial</button><button class="ghost" data-action="transfers">Fichajes</button></div><div id="standings"></div>
   <p class="mut" id="tnote"></p>
  </section>
  <section class="view panel" id="v-rounds" hidden aria-label="Jornadas">
@@ -494,10 +574,10 @@ th:first-child,td:first-child{text-align:left}
 <div class="g3"><label>Jornada<select id="pj"></select></label><label>Buscar<input id="pq" type="search"></label></div>
 <p class="mut hint">La lista de titulares es independiente del banquillo. Los puntos de los partidos reales se importan por la mañana. Un valor manual tiene prioridad, incluido el cero. Borra el valor para recuperar el automático.</p>
 <ul class="pl pe" id="plist"></ul>
-<div class="acts"><button id="psave">Guardar puntos</button><span class="mut" id="pst"></span></div><div id="benchEdit"></div></div>
+<div class="acts"><button id="psave">Guardar puntos</button><span class="mut" id="pst"></span></div><div id="coachEdit"></div><div id="benchEdit"></div></div>
 </section>
 
- <footer class="line"><span>Primera y Segunda · 2026/27</span><button class="link" data-action="rules"><i data-icon="help"></i> Reglas y puntos</button></footer>
+ <footer class="line"><button class="link" data-action="legal">Aviso legal y condiciones</button><button class="link" data-action="privacy">Privacidad</button><button class="link" data-action="cookies">Cookies y datos</button><button class="link" data-action="rules"><i data-icon="help"></i> Reglas y puntos</button></footer>
  </div>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle">
@@ -665,7 +745,7 @@ function benchBreakdown(j,u){
   <h3 class="subheading">Banquillo · ${ids.length}/4</h3>${rows}<h3 class="subheading">Titulares</h3>`;
 }
 // Las cantidades se comprueban en décimas de millón, igual que en el mercado.
-const formations=['433','442','352','343','451','532','541'];
+const formations=['433','442','352','343','451','532','541','523','460','424','361','334','253','262','244'];
 const slots=f=>[1,...Array.from(f,Number)];
 const displayForm=f=>f.split('').join('-');
 const counts=ids=>POS.map(pos=>ids.filter(id=>P[id]?.pos===pos).length);
@@ -699,7 +779,7 @@ const current=()=>Number.isSafeInteger(Number(C.jornada))&&C.jornada>0?Number(C.
 const jornadas=()=>Object.values(J).sort((a,b)=>a.n-b.n);
 const points=(j,id)=>j?.pts?.[id]??j?.apts?.[id]??null;
 const eff=(j,id)=>Number(points(j,id))||0;
-const linePts=(j,u)=>(j.lineups?.[u]||[]).reduce((a,id)=>a+eff(j,id),0)+benchPts(j,u);
+const linePts=(j,u)=>(j.lineups?.[u]||[]).reduce((a,id)=>a+eff(j,id),0)+benchPts(j,u)+(coachScore(j,u)??0);
 const ptsOf=id=>Number(P[id]?.spts??playerTotals.get(id)??0);
 const ratio=id=>ptsOf(id)/Number(P[id].price);
 const signed=n=>n>0?'+'+n:String(n);
@@ -723,18 +803,19 @@ function ranking(week){
 
 // Una jornada antigua conserva su puntuación. Solo se valida al crear un cierre nuevo.
 function snapshot(n,now){
- const lineups={},benches={},excluded={},cards={};
+ const lineups={},benches={},excluded={},cards={},coaches={};
  for(const [u,t] of Object.entries(T)){
   const issue=squadProblem(t);
   lineups[u]=issue?[]:[...t.players];
   benches[u]=issue?[]:[...(t.bench||[])];
   if(issue)excluded[u]=issue;
+  else if(t.coach&&coachFor(t.coach))coaches[u]={...coachFor(t.coach)};
   for(const id of [...lineups[u],...benches[u]]){
    const {name,team,pos,price}=P[id];
    cards[id]={name,team,pos,price};
   }
  }
- return {n,lineups,benches,excluded,cards,pts:{},closedAt:now};
+ return {n,coaches,lineups,benches,excluded,cards,pts:{},closedAt:now};
 }
 const START_SIZE=18;
 const roster=t=>[...(t.players||[]),...(t.bench||[]),...(t.reserves||[])];
@@ -744,6 +825,8 @@ function squadProblem(t,complete=true){
  const issue=problem(t.players,complete);
  if(issue)return issue;
  const bench=t.bench||[],ids=roster(t);
+ if(ids.length>25)return 'La plantilla admite hasta 25 jugadores. Vende una reserva antes de fichar.';
+ if(t.coach&&!coachFor(t.coach))return 'El entrenador no pertenece a tu competición.';
  if(bench.length>BENCH_LIMIT)return 'El banquillo admite hasta 4 jugadores.';
  if(new Set(ids).size!==ids.length)return 'Un jugador no puede ocupar dos plazas.';
  if(unavailable(bench).length)return 'Hay bajas en el banquillo.';
@@ -976,23 +1059,49 @@ function writeLocal(key,value){
   return true;
  }catch{return false}
 }
-const DEMO_KEY='once.v1.demo';
 function localStore(){
- let data=readLocal(DEMO_KEY,null)||sample();
+ const league=leagueIndex().find(l=>l.key===DEMO_KEY);
+ let data=readLocal(DEMO_KEY,null)||exampleGame(league.name,league.division);
+ if(!data.config.main.day&&DEMO_KEY===ROOT){
+  const extra=exampleGame(data.config.main.name,undefined);
+  data.players={...extra.players,...data.players};
+  data.config.main={...extra.config.main,...data.config.main};
+  for(const [key,j] of Object.entries(data.points))if(extra.points[key]){
+   const more=Object.entries(extra.points[key].apts).filter(([id])=>id.startsWith('sim-'));
+   j.apts={...Object.fromEntries(more),...j.apts};
+  }
+ }
+ let revision=data.revision||0;
+ tickEconomy(data,dayMadrid());
+ let persisted=writeLocal(DEMO_KEY,data);
+ function commit(next){
+  if(persisted&&(readLocal(DEMO_KEY,null)?.revision||0)!==revision)throw Error('Datos modificados en otra pestaña. Actualiza la página.');
+  next.revision=revision+1;
+  if(!writeLocal(DEMO_KEY,next)){
+   if(persisted)throw Error('No hay espacio suficiente. Se conserva la última versión.');
+   $('#status').textContent='Demo temporal. El navegador no permite guardar los cambios al salir.';
+  }else persisted=true;
+  revision=next.revision;data=next;
+ }
  const observers={};
  const watch=(key,fn)=>{observers[key]=fn;fn()};
  function change(path,value){
   const [col,id]=path.split('/');
   const next=copyLocal(data);
+  if(col==='teams'&&id===uid&&value)logSales(next,value);
   if(value===null)delete next[col][id];
   else next[col][id]=copyLocal(value);
-  if(!writeLocal(DEMO_KEY,next)){
-   $('#status').textContent='Demo temporal. El navegador no permite guardar los cambios al salir.';
-  }
-  data=next;
-  observers[col]();
+  commit(next);
+  observers[col]();if(col==='teams')observers.config();
  }
  return {
+  trade:op=>{
+   const next=copyLocal(data);transaction(next,op);commit(next);observers.teams();observers.config();
+  },
+  rotate:()=>{
+   if(data.config.main.offersDay===dayMadrid())return;
+   const next=copyLocal(data);tickEconomy(next,dayMadrid());commit(next);observers.players();observers.config();
+  },
   collection:col=>({onSnapshot:fn=>watch(col,()=>fn({
    docs:Object.entries(data[col]).map(([id,item])=>({id,data:()=>copyLocal(item)}))
   }))}),
@@ -1003,9 +1112,9 @@ function localStore(){
 let db,user,uid,admin=false,demo=false,ready=false,failed=false;
 let P={},T={},J={},C={},playerTotals=new Map(),profiles={};
 let draft,baseTeam,saving=false,conflict=false,undoStack=[],favorites=new Set(),quotes={};
-let view='team',layout='pitch',display='price',replacement='',confirmAction;
+let view='home',layout='pitch',display='price',replacement='',confirmAction;
 const storageKey=()=>demo?DEMO_KEY+'.prefs':'once.v1.'+location.pathname+'.'+uid;
-const normalized=t=>({name:t?.name||'',players:[...(t?.players||[])],bench:[...(t?.bench||[])],reserves:[...(t?.reserves||[])],cash10:t?.cash10??null});
+const normalized=t=>({name:t?.name||'',players:[...(t?.players||[])],bench:[...(t?.bench||[])],reserves:[...(t?.reserves||[])],coach:t?.coach||'',reward:t?.reward||'',protection:{...t?.protection},cash10:t?.cash10??null});
 const signature=t=>JSON.stringify(normalized(t));
 const dirty=()=>signature(draft)!==baseTeam;
 function loadTeam(t){
@@ -1070,19 +1179,20 @@ function navigate(next){
 function header(){
  const team=view==='team';
  $('#crest').innerHTML=badge(visibleName(),true);
- $('#title').textContent=({team:visibleName(),market:'Mercado',table:'Clasificación',rounds:'Jornadas',admin:'Administración'})[view];
+ $('#title').textContent=({home:'Inicio',team:visibleName(),market:'Mercado',table:'Clasificación',rounds:'Jornadas',admin:'Administración'})[view];
  $('#rename').hidden=!team||!uid;
  $('#league').textContent=C.name||'Liga de amigos';
  $('#round').textContent='Jornada '+current();
  const metric=(key,name,value,cls='')=>`<div class="stat"><span class="line">${icon(key)}${name}</span><b class="${cls}">${value}</b></div>`;
  const remaining=cash(draft);
  $('#metrics').innerHTML=metric('wallet','Saldo libre',fmt(remaining),remaining<0?'neg':'')+
-  metric('shirt','Plantilla',roster(draft).length+' jug.')+
+  metric('shirt','Plantilla',roster(draft).length+'/25')+
   metric('ball','Puntos totales',ranking().find(r=>r.u===uid)?.total??0);
 }
 function render(){
  if(!ready)return;
  header();
+ if(view==='home')renderHome();
  if(view==='team')renderTeam();
  if(view==='market')renderMarket();
  if(view==='table')renderTable();
@@ -1090,6 +1200,7 @@ function render(){
  if(view==='admin'&&admin)renderAdmin();
 }
 function renderTeam(){
+ teamInfo();
  const ids=draft.players;
  const legal=bestForm(ids,draft.form);
  if(legal)draft.form=legal;
@@ -1105,13 +1216,13 @@ function renderTeam(){
   const mine=ids.filter(id=>P[id]?.pos===q);
   const empty=Math.max(0,slots(draft.form)[i]-mine.length);
   const holes=`<button class="tok empty" data-pos="${q}" aria-label="Buscar ${PN[q]}"><b>${icon('plus')}</b><small>${q}</small></button>`.repeat(empty);
-  const tokens=mine.map(id=>`<button class="tok" data-player="${esc(id)}" aria-label="${esc(P[id].name+', '+P[id].team+', '+price(id))}">${shirt(P[id])}<span class="tag cut">${esc(P[id].name)}</span><small>${price(id)}</small></button>`).join('');
+  const tokens=mine.map(id=>`<button class="tok" data-player="${esc(id)}" aria-label="${esc(P[id].name+', '+P[id].team+', '+price(id))}">${shirt(P[id])}<span class="tag cut">${esc(P[id].name)}</span><small>${price(id)}</small><span class="roleFlag" title="${savedRole(id)}">${savedRole(id)==='Titular guardado'?'✓ Titular':'Borrador'}</span></button>`).join('');
   return '<div class="row">'+tokens+holes+'</div>';
  });
  if(!field.hidden)field.innerHTML=markings+lines.reverse().join('');
  if(!list.hidden)list.innerHTML=POS.map((q,i)=>{
   const mine=ids.filter(id=>P[id]?.pos===q);
-  return mine.map(id=>'<div class="line">'+playerLink(id,price(id))+'</div>').join('')+
+  return mine.map(id=>'<div class="line">'+playerLink(id,price(id),savedRole(id))+'</div>').join('')+
    `<button class="vacancy ghost" data-pos="${q}">${icon('plus')} Buscar ${PN[q]}</button>`.repeat(Math.max(0,slots(draft.form)[i]-mine.length));
  }).join('');
  renderSquad();
@@ -1131,7 +1242,7 @@ function renderTeam(){
  const visible=rows.slice(0,4);
  if(mine&&!visible.includes(mine))visible[3]=mine;
  $('#mini').innerHTML=visible.map(r=>rankRow(r,null,true)).join('')||'<p class="mut">Aquí aparecerá la liga al guardar el primer once.</p>';
- $('#picks').innerHTML=Object.keys(P).filter(id=>!owned(id)).sort(byPts).slice(0,3)
+ $('#picks').innerHTML=availableOffers().sort(byPts).slice(0,3)
   .map(id=>playerLink(id,fmt(P[id].price),ptsOf(id)+' pts')).join('')||emptyMarket();
 }
 function edit(next){
@@ -1192,8 +1303,8 @@ function rename(){
 function rules(){
  modal('Reglas y puntos',`
  ${demo?'<p class="notice">Demo local. Los precios, clubes, plantillas y resultados son ejemplos. Los cambios se guardan solo en este navegador.</p>':''}
- <p>Recibes 18 jugadores gratis y ${fmt(budget())} adicionales para fichar. Puedes elegir hasta 4 suplentes de cualquier posición. El resto queda en reserva. El once admite un máximo de 3 por club. Un portero, 3–5 defensas, 3–5 medios y 1–3 delanteros.</p>
- <p>Los fichajes son directos y se puede compartir jugador. Los precios varían. Al cierre manual cuentan el último once y el banquillo guardados. Los cambios de precio no alteran tu saldo. Un equipo inválido no puntúa.</p>
+ <p>Recibes 18 jugadores gratis y ${fmt(budget())} adicionales para fichar. Puedes elegir hasta 4 suplentes de cualquier posición. El resto queda en reserva. El once admite un máximo de 3 por club. Un portero y diez jugadores de campo. Hay 15 formaciones y un máximo de 25 fichas. El entrenador es opcional y suma 3 puntos por victoria, 1 por empate y 0 por derrota.</p>
+ <p>En las ligas de prueba hay 15 ofertas diarias si quedan suficientes jugadores libres. Se reservan tres plazas para quienes lograron al menos 10 puntos, si los hay. Invertir 1 M sube la cláusula 2 M. El fichaje por cláusula es inmediato. Al cierre manual cuentan el último once y el banquillo guardados. Los cambios de precio no alteran tu saldo. Un equipo inválido no puntúa.</p>
  <p>La estrella y el borrador se guardan en este dispositivo si el navegador lo permite. Pulsa <b>Guardar equipo</b> para confirmar. Los puntos del mercado son de temporada y los de la liga corresponden a tus onces cerrados.</p>
  <h3>Banquillo</h3>${benchTable()}
  <h3>Titulares</h3>
@@ -1226,8 +1337,8 @@ document.addEventListener('click',e=>{
  if(d.action)return actions[d.action]?.(b);
  if(d.go==='market'&&view!=='market')return openMarket('','','reserves');
  if(d.go)return navigate(d.go);
- if(d.layout){layout=d.layout;renderTeam()}
- if(d.display){display=d.display;renderTeam()}
+ if(d.layout){layout=d.layout;rememberScreen();renderTeam()}
+ if(d.display){display=d.display;rememberScreen();renderTeam()}
  if(d.seat)return move(d.seat,'bench',d.out);
  if(d.destination){destination=d.destination;replacement='';fromSlot=false;refreshMarket();return}
  if(d.player)playerDetail(d.player);
@@ -1239,7 +1350,7 @@ document.addEventListener('click',e=>{
  if(d.report&&admin)enterReport(d.report);
  if(d.del&&admin)deletePlayer(d.del);
 });
-let filterPos='',onlyFavorites=false,fromSlot=false,limit=40;
+let catalog=false,filterPos='',onlyFavorites=false,fromSlot=false,limit=40;
 const emptyMarket=()=>'<p class="mut">No hay jugadores disponibles.'+(admin?' Puedes añadirlos en Administración.':'')+'</p>';
 function updateQuotes(){
  if(!uid)return;
@@ -1281,7 +1392,7 @@ function toggleFavorite(id){
  if(inDialog)inDialog.setAttribute('aria-pressed',String(favorites.has(id)));
 }
 function openMarket(pos='',id='',target='players'){
- destination=target;
+ catalog=false;destination=target;
  dismiss();clearFilters();filterPos=pos;replacement=id;fromSlot=!!pos&&!id;
  navigate('market');
 }
@@ -1309,7 +1420,13 @@ function renderMarket(){
  updateClubs();
  const c=$('#fcomp').value,t=$('#fteam').value,q=slug($('#fq').value),sort=$('#fsort').value;
  const max=$('#fprice').value,available=$('#available').checked;
- const matches=Object.keys(P).filter(id=>{
+ const today=availableOffers(),last=J['j'+(current()-1)];
+ const stars=today.filter(id=>eff(last,id)>=10);
+ $('#rivals').hidden=!demo;
+ $('#offerMode').setAttribute('aria-pressed',String(!catalog));
+ $('#catalogMode').setAttribute('aria-pressed',String(catalog));
+ $('#offerNote').textContent=catalog?'Todos los jugadores. Solo puedes fichar ofertas activas o pagar la cláusula de un rival.':C.offers?today.length+' ofertas disponibles · '+stars.length+' con 10+ puntos en J'+(current()-1)+' · Renovación a medianoche en Madrid':'Mercado compartido';
+ const matches=(catalog?Object.keys(P):today).filter(id=>{
   const p=P[id];
   return (!c||String(p.division||tinfo(p.team)[2])===c)&&(!t||p.team===t)&&
    (!filterPos||filterPos===p.pos)&&(!q||slug(p.name+' '+p.team).includes(q))&&
@@ -1327,15 +1444,15 @@ function renderMarket(){
  const visible=matches.slice(0,limit);
  $('#mlist').innerHTML=visible.map(id=>{
   const p=P[id],mine=owned(id);
-  const label=draft[destination].includes(id)?'Ver ficha':mine?'Mover':'Fichar';
-  const sub=sort==='value'?ratio(id).toFixed(2).replace('.',',')+' pts/M':ptsOf(id)+' pts';
+  const label=draft[destination].includes(id)||!mine&&!today.includes(id)?'Ver ficha':mine?'Mover':'Fichar';
+  const sub=sort==='value'?ratio(id).toFixed(2).replace('.',',')+' pts/M':!catalog&&last?'J'+last.n+' · '+(points(last,id)??'—')+' pts':ptsOf(id)+' pts';
   return `<div class="line player">
    ${uid?star(id):''}
    <button class="item" data-player="${esc(id)}">${shirt(p)}
     <span class="grow cut"><b>${esc(p.name)}</b><small>${p.pos} · ${esc(p.team)}</small></span>
     <span class="season">${sub}</span><span class="num val">${fmt(p.price)}${trend(id)}</span>
    </button>
-   ${uid?`<button class="buy ${mine?'ghost':''}" data-buy="${esc(id)}" aria-label="${label} · ${esc(p.name)}" ${saving?'disabled':''}>${label}</button>`:''}
+   ${uid?`<button class="buy ${mine?'ghost':''}" ${label==='Ver ficha'?'data-player':'data-buy'}="${esc(id)}" aria-label="${label} · ${esc(p.name)}" ${saving?'disabled':''}>${label}</button>`:''}
    ${admin&&!/^af\d+$/.test(id)&&!demoPlayer(id)?`<button class="plain icon neg" data-del="${esc(id)}" aria-label="Borrar del mercado a ${esc(p.name)}">${icon('close')}</button>`:''}
   </div>`;
  }).join('')||(Object.keys(P).length?'<p class="notice">'+(onlyFavorites&&!favorites.size?'Marca jugadores con la estrella para verlos aquí.':'No hay jugadores con esos filtros.')+'</p>':emptyMarket());
@@ -1343,18 +1460,29 @@ function renderMarket(){
  $('#more').textContent='Ver más · '+visible.length+' de '+matches.length;
  $('#dock').innerHTML=`<span class="grow">${draft.players.length}/11 · <b>${fmt(cash(draft))}</b> libres${dirty()?' · Borrador':''}</span><button class="ghost" data-go="team">Mi equipo ${icon('arrow')}</button>`;
 }
-const demoPlayer=id=>demo&&/^d\d+$/.test(id);
+const demoPlayer=id=>demo&&/^(d\d+$|sim-)/.test(id);
+function priceReason(id){
+ const p=P[id],d=dayMadrid();
+ const demand=Number(p.demand?.[d]);
+ const y=shiftDay(d,-1);
+ if(Number.isFinite(demand))return '<p class="notice">Demanda neta del día anterior · '+signed(demand)+' ligas. Cada liga aporta un voto según sus compras y ventas, con un límite diario de ±0,5 M.</p>';
+ if(!demo||C.day>=d)return '';
+ const deals=(C.transfers||[]).filter(t=>t.id===id&&t.day===y);
+ const b=deals.filter(t=>t.type==='buy').length,s=deals.filter(t=>t.type==='sell').length;
+ return '<p class="notice">Ayer · '+b+' compras y '+s+' ventas al mercado. '+(b===s?'Sin variación.':b>s?'Sube 0,1 M.':'Baja 0,1 M.')+'</p>';
+}
 function playerDetail(id){
  const p=P[id];if(!p)return;
  const onField=draft.players.includes(id),sub=draft.bench.includes(id);
- const recent=jornadas().filter(j=>points(j,id)!=null).slice(-5);
- const last=recent.map(j=>'<span>J'+j.n+'<b>'+eff(j,id)+'</b></span>').join('');
+ const owner=getOwner(id);
  const option=(op,name,secondary=false)=>'<button data-op="'+op+'" class="'+(secondary?'ghost':'')+'">'+name+'</button>';
  let buttons;
  if(onField)buttons=option('replace','Sustituir')+option('drop','Pasar a reservas',true);
  else if(sub)buttons=option('start','Pasar al once')+option('swap','Cambiar suplente',true)+option('drop','Pasar a reservas',true);
  else if(owned(id))buttons=option('seat','Al banquillo')+option('start','Pasar al once',true)+option('sell','Vender',true);
- else buttons=option('buy','Ver fichaje');
+ else if(demo&&owner)buttons=`<button data-action="clause" data-id="${esc(id)}">Clausulazo · ${fmt(clause10(T[owner],id)/10)}</button>`;
+ else buttons=isListed(id)?option('buy','Ver fichaje'):'<small>Fuera de la rotación de hoy</small>';
+ if(demo&&owned(id))buttons+=`<button class="ghost" data-action="boost" data-id="${esc(id)}">Proteger · ${fmt(clause10(draft,id)/10)}</button>`;
  modal('Ficha de jugador',`
   <div class="player-card line">${shirt(p)}<div class="grow"><h2>${esc(p.name)}</h2><small>${p.pos} · ${esc(p.team)}</small></div>${uid?star(id):''}</div>
   <div class="summary line">
@@ -1362,9 +1490,10 @@ function playerDetail(id){
    <div><small>Temporada</small><b>${ptsOf(id)} pts</b></div>
    <div><small>Pts / millón</small><b>${ratio(id).toFixed(2).replace('.',',')}</b></div>
   </div>
-  <p class="mut">${change(id)===null?'Aún no hay otro día de precios para comparar.':'Variación desde el '+esc(quotes[id].from)+' · '+(change(id)>0?'+':'')+fmt(change(id))}</p>
-  ${last?'<h3>Últimas jornadas como titular fantasy</h3><div class="formline">'+last+'</div>':''}
+  <p class="mut">${change(id)===null?(demo?'Historial simulado · Primera consulta':'Sin precio anterior en este dispositivo.'):'Variación desde el '+esc(quotes[id].from)+' · '+(change(id)>0?'+':'')+fmt(change(id))}</p>
+  <p class="up">${owned(id)?savedRole(id):owner?'Equipo · '+esc(teamName(owner)):''}</p>
   ${uid?'<div class="acts">'+buttons+'</div>':''}
+  ${priceReason(id)}${playerHistory(id)}<button class="link" data-action="club" data-club="${esc(p.team)}">Ver plantilla de ${esc(p.team)}</button>
  `);
  const ops={replace:()=>openMarket(p.pos,id),drop:()=>move(id,'reserves'),start:()=>deal(id,'players'),swap:()=>pickBench(id),
   seat:()=>putOnBench(id),sell:()=>sell(id),buy:()=>deal(id)};
@@ -1378,6 +1507,7 @@ function choices(id,target){
  return draft.players.length===SIZE?same:['',...same];
 }
 function tradeProblem(id,target,out){
+ if(!owned(id)&&C.offers&&(!isListed(id)||getOwner(id)))return 'Fuera del mercado de hoy.';
  const next=nextSquad(draft,id,target,out);
  return next?squadProblem(next,false):'Este jugador ya ocupa una plaza aquí.';
 }
@@ -1424,6 +1554,7 @@ for(const id of ['fteam','fsort','available'])$('#'+id).onchange=refreshMarket;
 $('#fcomp').onchange=()=>{$('#fteam').value='';refreshMarket()};
 for(const id of ['fq','fprice'])$('#'+id).oninput=refreshMarket;
 Object.assign(actions,{
+ offerMode:()=>{catalog=false;clearFilters();refreshMarket()},catalogMode:()=>{catalog=true;clearFilters();refreshMarket()},
  favorites:()=>{onlyFavorites=!onlyFavorites;refreshMarket()},
  filters:b=>{const el=$('.filters');el.hidden=!el.hidden;b.setAttribute('aria-expanded',String(!el.hidden))},
  clear:()=>{clearFilters();renderMarket()},
@@ -1493,6 +1624,7 @@ function renderRounds(){
  }).join('');
  output.innerHTML=`<div class="line caption"><div class="grow"><h2>Jornada ${j.n}</h2><small>${esc(when)}</small></div><b class="total">${linePts(j,u)} pts</b></div>
  ${pending?'<p class="notice">Resultado provisional. Jugadores con datos pendientes · '+pending+'. Una raya indica que aún no hay registro.</p>':''}
+ ${j.coaches?.[u]?`<p class="notice">${esc(j.coaches[u].name)} · ${coachScore(j,u)===null?'Pendiente':coachScore(j,u)+' pts'}</p>`:''}
  ${benchBreakdown(j,u)}
  ${items||'<p class="notice">'+esc(why?'Sin puntuación. '+why:'Sin once guardado en este cierre.')+'</p>'}`;
 }
@@ -1540,7 +1672,7 @@ $('#impgo').onclick=()=>runAdmin(async()=>{
  for(const line of lines){
   const [name,tm,ps,pr,extra]=line.split(/;|\t/).map(x=>x.trim());
   const team=findTeam(tm),pos=normPos(ps),price=Number(String(pr||'').replace(',','.'));
-  if(!slug(name)||name.length>50||!team||!POS.includes(pos)||!(price>=0.1&&price<=999.9)||extra!==undefined){bad.push(line);continue}
+  if(!slug(name)||name.length>50||!team||!inLeague({team})||!POS.includes(pos)||!(price>=0.1&&price<=999.9)||extra!==undefined){bad.push(line);continue}
   try{
    await db.doc('players/'+slug(team+'-'+name)).set({name,team,pos,price:units(price)/10});
    ok++;$('#impst').textContent='Guardando… '+ok+' de '+lines.length;
@@ -1589,6 +1721,7 @@ $('#jclose').onclick=()=>{
 function renderPE(){
  const k=$('#pj').value,j=J[k],list=$('#plist');
  renderBenchEditor(j);
+ $('#coachEdit').innerHTML=Object.values(j?.coaches||{}).filter((c,i,all)=>all.findIndex(v=>v.id===c.id)===i).map(c=>`<label>${esc(c.name)}<select data-coach="${esc(c.id)}"><option value="">Pendiente</option>${[[3,'Victoria'],[1,'Empate'],[0,'Derrota']].map(([value,label])=>`<option value="${value}" ${j.coachScores?.[c.id]===value?'selected':''}>${label}</option>`).join('')}</select></label>`).join('');
  if(!j){list.innerHTML='<li>Cierra una jornada para registrar puntos.</li>';return}
  if(document.activeElement?.dataset?.pp)return;
  const s=slug($('#pq').value);
@@ -1614,13 +1747,14 @@ $('#plist').oninput=e=>{
 $('#psave').onclick=()=>runAdmin(async()=>{
  const k=$('#pj').value,j=J[k];
  if(!j)return;
- const pts={...j.pts};
+ const pts={...j.pts},coachScores={...j.coachScores};
+ for(const field of document.querySelectorAll("[data-coach]"))coachScores[field.dataset.coach]=field.value===""?null:Number(field.value);
  for(const [id,value] of Object.entries(manualChanges.get(k)||{})){
   if(value==='')delete pts[id];
   else if(Number.isSafeInteger(Number(value)))pts[id]=Number(value);
   else return toast('Los puntos deben ser enteros.');
  }
- await db.doc('points/'+k).set({...j,pts});
+ await db.doc('points/'+k).set({...j,pts,coachScores});
  manualChanges.delete(k);
  $('#pst').textContent='Puntos de la jornada '+j.n+' guardados.';
 });
@@ -1689,6 +1823,524 @@ function enterReport(id){
  document.querySelectorAll('#dialog input, #matchRole').forEach(el=>el.oninput=preview);
  preview();
 }
+// Calendario y catálogo. Los datos generados no se utilizan en ligas conectadas.
+const madridFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'});
+const dayMadrid=(date=new Date())=>madridFormat.format(date);
+const shiftDay=(day,n)=>new Date(Date.parse(day+'T12:00Z')+n*86400000).toISOString().slice(0,10);
+const stamp=ts=>new Date(ts).toLocaleString('es-ES',{timeZone:'Europe/Madrid',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const leagueTitle=n=>Number(n)===2?'LaLiga Hypermotion':'LaLiga · Primera';
+const divisionOf=p=>Number(p.division||tinfo(p.team)[2]);
+const inLeague=p=>!C.division||divisionOf(p)===Number(C.division);
+function hashValue(s){
+ let h=2166136261;
+ for(const char of s)h=Math.imul(h^char.charCodeAt(0),16777619);
+ h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;
+ return h>>>0;
+}
+function demoCatalog(base){
+ const names='Iker Pablo Diego Dani Carlos Pablo Bruno Aitor Nico Joan Raúl Mateo Iván Víctor Marcos Jaime Sergio Álvaro Alan David Álex Luis'.split(' ');
+ const family='Bravo Sierra Roca Soto Ríos Navarro Cano Molina León Peña Prada Lara Pons Vidal Vela Villa Muñoz Gil Paz Mora Torres Rey Silva Valle Vega'.split(' ');
+ const all={...base};
+ for(const [team,code,division] of TEAMS){
+  const n=hashValue(code)%family.length;
+  for(let i=0;i<22;i++){
+   const id='sim-'+code+i,h=hashValue(id),pos=i<2?'POR':i<10?'DEF':i<18?'MED':'DEL';
+   const name=names[(i+n)%names.length]+' '+family[(i+n*3)%family.length];
+   all[id]={team,division,pos,name,price:(30+h%111)/10};
+  }
+ }
+ return all;
+}
+function exampleGame(name,division){
+ const data=sample(),all=demoCatalog(data.players);
+ const positions=Object.entries(all).filter(([,p])=>!division||divisionOf(p)===division);
+ data.players=Object.fromEntries(positions);
+ const cfg=data.config.main,day=dayMadrid();
+ Object.assign(cfg,{day,division,name,coaches:[],fixtures:[]});
+ const clubs=TEAMS.filter(t=>!division||t[2]===division);
+ for(const [team,code,d] of clubs)cfg.coaches.push({id:code,name:'Técnico de '+team,team,division:d});
+ for(const d of [1,2]){
+  const list=clubs.filter(t=>t[2]===d);
+  for(let i=0;i<list.length/2;i++)cfg.fixtures.push({division:d,n:4,home:list[i][0],away:list.at(-1-i)[0],
+   kickoff:shiftDay(day,1+Math.floor(i/4))+'T'+(12+3*(i%4))+':00:00Z'});
+ }
+ if(division){
+  data.teams={local:initialSquad({name:'Mi equipo',players:[]},name+day,data.players)};
+ }else{
+  const taken=new Set(roster(data.teams.local));
+  // La liga de muestra tiene cuatro rivales para probar el mercado entre equipos.
+  for(const [u,t] of Object.entries(data.teams)){
+   if(u==='local')continue;
+   const free=Object.fromEntries(positions.filter(([id])=>!taken.has(id)&&id!=='d11'));
+   data.teams[u]=initialSquad({name:t.name,players:t.players.filter(id=>free[id])},u,free);
+   roster(data.teams[u]).forEach(id=>taken.add(id));
+  }
+ }
+ for(const j of Object.values(data.points)){
+  j.lineups={};j.benches={};j.cards={};j.benchStats=division?{}:j.benchStats;
+  j.coachScores=Object.fromEntries(cfg.coaches.map(c=>[c.id,[0,1,3][hashValue(c.id+j.n)%3]]));
+  j.apts=Object.fromEntries(positions.map(([id])=>[id,j.apts[id]??(hashValue(id+'/'+j.n)%17-2)]));
+  if(!division)for(const [u,t] of Object.entries(data.teams)){
+   j.lineups[u]=t.players;j.benches[u]=t.bench;
+   for(const id of [...t.players,...t.bench]){
+    j.cards[id]=data.players[id];
+    j.benchStats[id]??=[{role:'unused'}];
+   }
+  }
+ }
+ return data;
+}
+const INDEX='once.leagues',ROOT='once.v1.demo',ACTIVE='once.active';
+const leagueIndex=()=>[{key:ROOT,name:'Liga de amigos · Ejemplo'},...readLocal(INDEX,[])];
+let DEMO_KEY=leagueIndex().find(r=>r.key===readLocal(ACTIVE,ROOT))?.key||ROOT;
+function chooseLeague(key){
+ if(!demo||saving||!leagueIndex().some(l=>l.key===key))return;
+ if(!writeLocal(ACTIVE,key))return toast('Activa el almacenamiento para cambiar de liga.');
+ dismiss();location.reload();
+}
+function createLeague(){
+ modal('Crear liga',`<label>Nombre de tu liga<input id="leagueName" maxlength="40" placeholder="Liga de la peña"></label>
+ <label>Competición<select id="division"><option value="1">LaLiga · Primera División</option><option value="2">LaLiga Hypermotion · Segunda</option></select></label>
+ <p>18 jugadores gratis · 150 M · Hasta 25 fichas</p><p class="mut">Liga de prueba en este dispositivo. Las plantillas, los técnicos, los partidos y los precios son de ejemplo.</p>
+ <p id="createIssue" class="warn" role="status"></p><div class="acts">${confirmButton('Crear liga local')}</div>`,()=>{
+  const name=$('#leagueName').value.trim().slice(0,40),division=Number($('#division').value);
+  if(!demo||!name||![1,2].includes(division)){ $('#createIssue').textContent='Escribe un nombre y elige una división.';return }
+  const key=ROOT+'.'+Date.now(),data=exampleGame(name,division);
+  if(!writeLocal(key,data)||!writeLocal(INDEX,[...readLocal(INDEX,[]),{key,name,division}])){
+   writeLocal(key,null);$('#createIssue').textContent='Sin espacio para otra liga. No se ha creado.';return;
+  }
+  chooseLeague(key);
+ });
+}
+const coachList=()=> (C.coaches||[]).filter(inLeague);
+const coachFor=id=>coachList().find(c=>c.id===id);
+const coachScore=(j,u)=>j?.coaches?.[u]?(j.coachScores?.[j.coaches[u].id]??null):0;
+function coachPicker(){
+ modal('Entrenador opcional',`<p>Victoria +3 · Empate +1 · Derrota 0. No ocupa una de las 25 fichas.</p>
+ <label>Entrenador<select id="pickCoach"><option value="">Sin entrenador</option>${coachList().map(c=>`<option value="${esc(c.id)}" ${c.id===draft.coach?'selected':''}>${esc(c.name)} · ${esc(c.team)}</option>`).join('')}</select></label>
+ <div class="acts">${confirmButton('Aplicar al borrador')}</div>`,()=>{
+  const coach=$('#pickCoach').value;
+  if(coach&&!coachFor(coach))return;
+  dismiss();edit({...draft,coach});
+ });
+}
+function savedRole(id){
+ const team=T[uid];
+ return team?.players?.includes(id)?'Titular guardado':team?.bench?.includes(id)?'Suplente guardado':team?.reserves?.includes(id)?'Reserva guardada':'Sin guardar';
+}
+function teamInfo(){
+ const total=roster(draft).reduce((s,id)=>s+units(P[id]?.price||0),0);
+ $('#squadInfo').innerHTML=`<div><small>Valor de plantilla</small><b>${fmt(total/10)}</b></div><div><small>Fichas</small><b>${roster(draft).length}/25</b></div>
+ <div class="grow cut"><small>Entrenador</small><button class="link cut" data-action="coach" ${!uid||saving?'disabled':''}>${esc(coachFor(draft.coach)?.name||'Elegir técnico')} ${icon('edit')}</button></div>`;
+}
+Object.assign(actions,{createLeague,coach:coachPicker,switchLeague:b=>chooseLeague(b.dataset.key),
+ leagues:()=>modal('Mis ligas',leagueIndex().map(l=>`<button class="item" data-action="switchLeague" data-key="${esc(l.key)}">${badge(l.name)} <b class="grow cut">${esc(l.name)}</b>${l.key===DEMO_KEY?icon('check'):icon('arrow')}</button>`).join(''))});
+
+// Los importes se expresan en unidades de 100.000 €. El servidor valida las ligas reales.
+const freeOf=(teams,id)=>!Object.values(teams).some(t=>roster(t).includes(id));
+const getOwner=id=>Object.keys(T).find(u=>roster(T[u]).includes(id));
+const clause10=(t,id)=>units(P[id].price)+(t?.protection?.[id]||0);
+function chooseOffers(players,teams,last,day,previous=[]){
+ const prev=new Set(previous),score=id=>eff(last,id),order=id=>hashValue(day+'/'+id);
+ const pool=Object.keys(players).filter(id=>freeOf(teams,id)).sort((a,b)=>Number(prev.has(a))-Number(prev.has(b))||order(a)-order(b));
+ const stars=pool.filter(id=>!prev.has(id)&&score(id)>=10).slice(0,3);
+ const preferred=pool.filter(id=>!prev.has(id)&&!stars.includes(id)).sort((a,b)=>score(b)-score(a));
+ while(stars.length<3&&preferred.length)stars.push(preferred.shift());
+ return [...new Set([...stars,...pool])].slice(0,15);
+}
+function tickEconomy(data,day){
+ const c=data.config.main;
+ if(c.offersDay===day)return;
+ const trades=c.transfers||[];
+ const days=[...new Set(trades.filter(t=>t.day<day&&(!c.offersDay||t.day>=c.offersDay)).map(t=>t.day))].sort();
+ for(const d of days){
+  const perPlayer=new Map();
+  for(const t of trades.filter(t=>t.day===d&&t.type!=='clause')){
+   const n=perPlayer.get(t.id)||0;
+   perPlayer.set(t.id,n+(t.type==='buy'?1:-1));
+  }
+  for(const [id,n] of perPlayer){
+   const p=data.players[id];
+   if(!p||!n)continue;
+   (p.history??={})[d]=p.price;
+   p.price=Math.max(10,Math.min(9999,units(p.price)+Math.sign(n)))/10;
+   p.history[shiftDay(d,1)]=p.price;
+  }
+ }
+ const last=data.points['j'+(c.jornada-1)];
+ c.offers=chooseOffers(data.players,data.teams,last,day,c.offers||[]);
+ c.offersDay=day;
+}
+const isListed=id=>!C.offers||C.offers.includes(id);
+const availableOffers=()=>Object.keys(P).filter(id=>isListed(id)&&(!C.offers||freeOf(T,id))&&!owned(id));
+function transaction(data,op){
+ const me=data.teams[uid],cfg=data.config.main,day=dayMadrid();
+ if(!me||cfg.offersDay!==day||signature(me)!==baseTeam)throw Error('Actualiza la liga y revisa tu plantilla.');
+ if(op.kind==='reward'){
+  if(me.reward===day)throw Error('Premio ya cobrado.');
+  me.reward=day;me.cash10+=5;return;
+ }
+ const id=op.id,player=data.players[id];
+ if(!player||!inLeague(player))throw Error('Jugador no disponible.');
+ if(op.kind==='boost'){
+  if(!roster(me).includes(id)||!Number.isSafeInteger(op.cost)||op.cost<=0||op.cost>me.cash10)throw Error('Importe no válido.');
+  me.cash10-=op.cost;
+  me.protection={...me.protection,[id]:(me.protection?.[id]||0)+2*op.cost};
+  return;
+ }
+ const seller=data.teams[op.from];
+ if(op.kind!=='clause'||!seller||seller===me||!roster(seller).includes(id)||roster(me).includes(id)
+  ||roster(me).length>=25||op.cost!==clause10(seller,id)||me.cash10<op.cost)throw Error('La operación ya no es posible.');
+ for(const k of ['players','bench','reserves'])seller[k]=seller[k].filter(i=>i!==id);
+ if(seller.protection)delete seller.protection[id];
+ seller.cash10+=op.cost;me.cash10-=op.cost;me.reserves.push(id);
+ (cfg.transfers??=[]).push({day,at:Date.now(),id,player:player.name,type:'clause',from:op.from,to:uid,cost:op.cost});
+}
+function logSales(data,team){
+ const before=data.teams[uid],cfg=data.config.main;
+ if(!before||before.cash10==null)return;
+ if(signature(before)!==baseTeam)throw Error('Otro equipo guardado');
+ const was=roster(before),now=roster(team);
+ let saldo=before.cash10;
+ for(const id of new Set([...now,...was])){
+  if(was.includes(id)===now.includes(id))continue;
+  const buy=now.includes(id),p=data.players[id];
+  if(!p&&!buy)continue;
+  if(!p||!inLeague(p)||buy&&(!cfg.offers.includes(id)||cfg.offersDay!==dayMadrid()||!freeOf(data.teams,id)))throw Error('Oferta caducada');
+  const cost=units(p.price);saldo+=buy?-cost:cost;
+  if(!buy&&team.protection)delete team.protection[id];
+  (cfg.transfers??=[]).push({day:dayMadrid(),at:Date.now(),id,player:p.name,cost,type:buy?'buy':'sell',from:buy?'':uid,to:buy?uid:''});
+ }
+ if(saldo!==team.cash10||saldo<0||now.length>25)throw Error('Revisa el saldo');
+}
+function executeOp(op){
+ dismiss();
+ if(!demo||dirty()||failed||saving||conflict)return toast('Guarda primero los cambios del equipo.');
+ try{db.trade(op);toast(op.kind==='reward'?'Has recibido 500.000 €':'Operación confirmada')}
+ catch(e){toast(e.message)}
+}
+function boost(id){
+ if(!demo||!owned(id))return;
+ if(dirty()){dismiss();return toast('Guarda antes tu equipo para protegerlo.')}
+ modal('Subir cláusula',`<p>${esc(P[id].name)} · ${fmt(clause10(draft,id)/10)}</p>
+ <label>Inversión en millones<input id="amount" type="number" step="0.1" min="0.1" max="${cash(draft)}" value="1"></label>
+ <div id="boostValue" class="notice"></div><div class="acts">${confirmButton('Pagar y proteger')}</div>`,()=>{
+  const cost=Number($('#amount').value)*10;
+  executeOp({kind:'boost',id,cost});
+ });
+ const preview=()=>{
+  const n=Number($('#amount').value)*10,valid=Number.isSafeInteger(n)&&n>0&&n<=draft.cash10;
+  $('#boostValue').textContent=valid?'Nueva cláusula '+fmt((clause10(draft,id)+2*n)/10)+' · Sube '+fmt(2*n/10)+' · Saldo '+fmt((draft.cash10-n)/10):'Revisa el importe y tu saldo.';
+  $('#dialog [data-action=confirm]').disabled=!valid;
+ };
+ $('#amount').oninput=preview;preview();
+}
+function payClause(id){
+ const from=getOwner(id),cost=clause10(T[from],id);
+ modal('Confirmar clausulazo',`<p>Fichar a ${esc(P[id].name)} de ${esc(teamName(from))} por ${fmt(cost/10)}. Se incorpora a tus reservas al confirmar.</p>
+ <p>Saldo final ${fmt(cash(draft)-cost/10)} · ${roster(draft).length+1}/25</p><p class="mut">Guarda antes cualquier cambio en tu equipo.</p>
+ <div class="acts">${confirmButton('Pagar cláusula',dirty()||cost>draft.cash10||roster(draft).length>=25)}</div>`,()=>executeOp({kind:'clause',id,from,cost}));
+}
+function transferLog(){
+ modal('Fichajes de la liga',[...(C.transfers||[])].reverse().map(t=>`<div class="line result-row">
+ <div class="grow"><small>${esc(stamp(t.at))} · ${({clause:'Clausulazo',buy:'Compra',sell:'Venta'})[t.type]||'Traspaso'}</small><b>${esc(t.player)}</b>
+ <small>${esc(t.from?teamName(t.from):'Mercado')} → ${esc(t.to?teamName(t.to):'Mercado')}</small></div><b>${fmt(t.cost/10)}</b></div>`).join('')||'<p>Sin operaciones confirmadas en esta liga.</p>');
+}
+function rivals(){
+ modal('Cláusulas de rivales',Object.entries(T).filter(([u])=>u!==uid).map(([u,t])=>`<details><summary>${esc(teamName(u))} · ${roster(t).length} jugadores</summary>${roster(t).filter(id=>P[id]&&!owned(id)).map(id=>playerLink(id,fmt(clause10(t,id)/10),'Cláusula')).join('')}</details>`).join('')||'<p>Aún no hay otros equipos en esta liga.</p>');
+}
+Object.assign(actions,{transfers:transferLog,rivals,reward:()=>executeOp({kind:'reward'}),boost:b=>boost(b.dataset.id),clause:b=>payClause(b.dataset.id)});
+
+// Serie diaria. El historial de ejemplo termina en el día en que se abrió esa liga.
+const ranges={'season':'Temporada','q':'3 meses','m':'1 mes','w':'14 días','five':'5 días','three':'3 días'};
+function fromDate(key,to){
+ if(key==='q'||key==='m'){
+  const d=new Date(to+'T12:00Z'),n=d.getUTCDate();
+  d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-(key==='q'?3:1));
+  d.setUTCDate(Math.min(n,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));
+  return d.toISOString().slice(0,10);
+ }
+ return key==='season'?(C.seasonStart||'2026-07-01'):shiftDay(to,1-({w:14,five:5,three:3}[key]||1));
+}
+function priceAt(id,day,today=dayMadrid()){
+ const p=P[id]||guestCatalog?.players[id];
+ if(p.history?.[day]!=null)return Number(p.history[day]);
+ if(day===today)return Number(p.price);
+ if(!demo||!C.day||(!/^sim-|^d\d+$/.test(id)))return null;
+ const first=Object.keys(p.history||{}).sort()[0];
+ const base=first?p.history[first]:Number(p.price);
+ if(day>=C.day){
+  const k=Object.keys(p.history||{}).filter(d=>d<=day).sort().at(-1);
+  return k?p.history[k]:base;
+ }
+ const age=Math.round((Date.parse(C.day)-Date.parse(day))/86400000),seed=hashValue(id);
+ const diff=Math.sin(age/6+seed%9)*6-Math.sin(seed%9)*6+(hashValue(day+id)%5)-2;
+ return Math.max(10,units(base)+Math.round(diff))/10;
+}
+function chart(id,key='season'){
+ const to=dayMadrid(),from=fromDate(key,to),series=[];
+ for(let day=from;day<=to&&series.length<500;day=shiftDay(day,1)){
+  const price=priceAt(id,day,to);
+  if(price!=null&&price>0)series.push([day,price]);
+ }
+ const selector=`<h3 class="subheading">Evolución del valor</h3><div class="pills">${Object.entries(ranges).map(([v,label])=>`<button class="ghost" aria-pressed="${key===v}" data-action="range" data-id="${esc(id)}" data-range="${v}">${label}</button>`).join('')}</div>`;
+ if(series.length<2)return selector+'<p class="mut">Se necesitan al menos dos precios registrados en este periodo.</p>';
+ const numbers=series.map(x=>x[1]),min=Math.min(...numbers),max=Math.max(...numbers),delta=units(numbers.at(-1))-units(numbers[0]);
+ const time=d=>Date.parse(d),short=d=>d.slice(8)+'/'+d.slice(5,7);
+ const path=series.map(([d,p],i)=>{
+  const x=6+388*(time(d)-time(from))/(time(to)-time(from)||1);
+  const y=max===min?61:110-98*(p-min)/(max-min);
+  return [(i&&shiftDay(series[i-1][0],1)===d?'L':'M')+x.toFixed(2)+' '+y.toFixed(2),x,y];
+ });
+ const deltaText=(delta>0?'+':'')+fmt(delta/10);
+ return selector+`<div class="chart"><div class="line"><small class="grow">Mín. ${fmt(min)} · Máx. ${fmt(max)}</small><b class="${delta<0?'neg':'up'}">${deltaText}</b></div>
+ <svg role="img" aria-label="Variación ${deltaText}" viewBox="0 0 400 124"><path stroke="#354052" d="M5 10H395M5 61H395M5 111H395"/><path d="${path.map(p=>p[0]).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+ ${path.map(([,x,y],i)=>`<circle cx="${x}" cy="${y}" r="${series.length<20?4:1.6}" fill="currentColor"><title>${series[i][0]} · ${fmt(series[i][1])}</title></circle>`).join('')}</svg>
+ <div class="line"><small class="grow">${short(series[0][0])} · ${fmt(numbers[0])}</small><small>${short(series.at(-1)[0])} · ${fmt(numbers.at(-1))}</small></div></div>
+ <details><summary>Precios diarios · ${series.length}</summary><div class="dates">${series.reverse().map(([d,p])=>`<div class="line"><span class="grow">${d}</span>${fmt(p)}</div>`).join('')}</div></details>`;
+}
+function playerHistory(id,rounds=jornadas()){
+ return `<h3 class="subheading">Puntos por jornada</h3><div class="formline history">${rounds.map(j=>`<span>J${j.n}<b>${points(j,id)==null?'—':eff(j,id)}</b></span>`).join('')||'<small>Sin jornadas disputadas.</small>'}</div>
+ <div id="chart">${chart(id)}</div>
+ <p class="mut">${demo?'Historial de ejemplo. ':''}Las compras y ventas cerradas influyen en el valor al día siguiente. Los puntos pueden atraer compradores. Subir la cláusula no cambia el valor.</p>`;
+}
+// Flujo de coste mínimo. Se elige el óptimo global con los cupos de la formación y el límite por club.
+function optimum(scores){
+ const clubs=[...new Set(Object.keys(scores).map(id=>P[id].team))],end=5+clubs.length;
+ let best=null;
+ for(const f of formations){
+  const g=Array.from({length:end+1},()=>[]);
+  function edge(a,b,n,cost,id){
+   const fwd={b,n,cost,id,rev:g[b].length};
+   g[b].push({b:a,n:0,cost:-cost,rev:g[a].length});g[a].push(fwd);
+  }
+  slots(f).forEach((n,i)=>edge(0,i+1,n,0));
+  clubs.forEach((c,i)=>edge(5+i,end,PERCLUB,0));
+  for(const [id,score] of Object.entries(scores))edge(1+POS.indexOf(P[id].pos),5+clubs.indexOf(P[id].team),1,-score,id);
+  let value=0;
+  for(let count=0;count<SIZE;count++){
+   const dist=g.map(()=>Infinity),via=[],queue=[0];dist[0]=0;
+   for(let k=0;k<queue.length;k++){
+    const a=queue[k];
+    for(const e of g[a])if(e.n&&dist[e.b]>dist[a]+e.cost){
+     dist[e.b]=dist[a]+e.cost;via[e.b]=[a,e];queue.push(e.b);
+    }
+   }
+   if(!via[end])break;
+   value-=dist[end];
+   for(let b=end;b!==0;){
+    const [a,e]=via[b];e.n--;g[b][e.rev].n++;b=a;
+   }
+   if(count===SIZE-1&&(!best||value>best.value))best={f,value,ids:g.flat().filter(e=>e.id&&!e.n).map(e=>e.id)};
+  }
+ }
+ return best;
+}
+const awardNames={best:'Mejor once',worst:'Peor once',up:'Más suben',down:'Más bajan'};
+function award(kind,n,d){
+ const price=['up','down'].includes(kind),sign=['down','worst'].includes(kind)?-1:1;
+ const scores={},day=dayMadrid(),past=shiftDay(day,-7),j=J['j'+n];
+ for(const [id,p] of Object.entries(P)){
+  if(divisionOf(p)!==Number(d))continue;
+  if(price){
+   const old=priceAt(id,past,day);
+   if(old!=null)scores[id]=sign*(units(p.price)-units(old));
+  }else if(points(j,id)!=null&&!j.benchStats?.[id]?.every(m=>m.role==='unused'))scores[id]=sign*eff(j,id);
+ }
+ const result=optimum(scores);
+ if(result)result.lines=result.ids.sort((a,b)=>scores[b]-scores[a]).map(id=>{
+  const v=sign*scores[id];
+  return playerLink(id,price?(v>0?'+':'')+fmt(v/10):v+' pts');
+ }).join('');
+ return result;
+}
+function showAward(kind,n=latest()?.n,d=C.division||homeDivision){
+ const price=['up','down'].includes(kind),r=award(kind,n,d);
+ modal(awardNames[kind],`<div class="line">${!C.division?divisionSelect(d,'awardDivision'):''}${price?'<small>Variación en 7 días</small>':`<select id="awardRound" aria-label="Jornada">${jornadas().reverse().map(j=>`<option value="${j.n}" ${j.n===n?'selected':''}>Jornada ${j.n}</option>`).join('')}</select>`}</div>
+ ${r?`<p class="notice">${displayForm(r.f)} · Máximo tres por club</p>${r.lines}`:'<p>Faltan datos para formar un once completo.</p>'}`);
+ if(!price)$('#awardRound').onchange=e=>showAward(kind,Number(e.target.value),d);
+ if(!C.division)$('#awardDivision').onchange=e=>showAward(kind,n,Number(e.target.value));
+}
+Object.assign(actions,{award:b=>showAward(b.dataset.kind),range:b=>$('#chart').innerHTML=chart(b.dataset.id,b.dataset.range)});
+
+let homeDivision=1,guestCatalog;
+function guestCard(id){
+ const p=guestCatalog?.players[id];
+ if(!p)return;
+ modal(p.name,`<div class="player-card line">${shirt(p)}<div><b>${esc(p.team)} · ${p.pos}</b><small>${fmt(p.price)} · Otra división</small></div></div>
+ <p class="mut">Solo consulta. El jugador pertenece a la otra competición.</p>
+ ${playerHistory(id,Object.values(guestCatalog.points))}<button class="link" data-action="club" data-club="${esc(p.team)}">Volver a la plantilla</button>`);
+}
+function directory(d){
+ if(!demo||!C.division||Number(C.division)===d)return P;
+ if(!guestCatalog)guestCatalog=exampleGame('Directorio',d);
+ return guestCatalog.players;
+}
+const endOfCup=start=>Math.min(start+4,Number(C.roundCount)||(C.division===2?42:38));
+function divisionSelect(n,id){
+ return `<select id="${id}" aria-label="Competición">${[1,2].map(d=>`<option value="${d}" ${d===n?'selected':''}>${leagueTitle(d)}</option>`).join('')}</select>`;
+}
+function upcoming(fixtures,division,now=Date.now()){
+ const ordered=fixtures.filter(f=>Number(f.division)===division&&Number.isFinite(Date.parse(f.kickoff))&&!['CANC','PST'].includes(f.status)).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
+ const next=ordered.find(f=>Date.parse(f.kickoff)>=now);
+ return next?ordered.filter(f=>f.n===next.n):[];
+}
+function fixtureList(){
+ const d=Number(C.division)||homeDivision,rows=upcoming(C.fixtures||[],d);
+ return `<div class="line"><h2 class="grow">Próxima jornada${rows.length?' · '+esc(rows[0].n):''}</h2>${C.division?'':divisionSelect(d,'calendarDivision')}</div>
+ <small>${leagueTitle(d)} · Hora de Madrid${demo?' · Simulación':''}</small>
+ ${rows.map((f,i)=>`<div class="match"><span>${esc(f.home)}</span>${badge(f.home)}
+ <div class="kick ${!i?'up':''}">${esc(stamp(f.kickoff)).replace(/,? (\d\d:\d\d)$/,'<b>$1</b>')}</div>
+ ${badge(f.away)}<span>${esc(f.away)}</span></div>`).join('')||'<p class="notice">Sin próximos horarios confirmados.</p>'}`;
+}
+function parts(){
+ const grouped=new Map();
+ for(const j of jornadas()){
+  if(!Object.values(j.lineups||{}).some(ids=>ids.length))continue;
+  const start=Math.floor((j.n-1)/5)*5+1;
+  if(!grouped.has(start))grouped.set(start,[]);
+  grouped.get(start).push(j);
+ }
+ return [...grouped].reverse().map(([start,weeks])=>{
+  const rows=ranking().map(({u})=>({u,points:weeks.reduce((a,j)=>a+linePts(j,u),0)})).sort((a,b)=>b.points-a.points);
+  return {start,weeks,rows};
+ });
+}
+function showCup(){
+ modal('Copa de tramos',`<p>Cada cinco jornadas empieza otra copa desde cero. Tu clasificación general se mantiene. En caso de empate, se comparte el título. Los resultados son provisionales mientras falten actas.</p>
+ ${parts().map(({start,rows})=>`<h3 class="subheading">J${start} – J${endOfCup(start)}</h3>${rows.map((r,i)=>`<div class="line result-row">${r.points===rows[0].points?icon('cup'):i+1}<span class="grow cut">${esc(teamName(r.u))}</span><b>${r.points} pts</b></div>`).join('')}`).join('')||'<small>A partir de tu primer cierre.</small>'}`);
+}
+function world(){
+ const rows=demo?ranking().map(r=>({alias:teamName(r.u),points:r.total})):(C.world||[]);
+ modal('Ranking mundial',`<p class="notice">${demo?'Vista de ejemplo con los equipos locales. La demo no está conectada a otros usuarios.':'Mejor equipo por participante y temporada. Solo se muestra el alias público.'}</p>
+ ${rows.map((r,i)=>`<div class="line result-row"><b>${i+1}</b> ${badge(r.alias)}<span class="grow cut">${esc(r.alias)}</span><b>${Number(r.points)} pts</b></div>`).join('')||'<p>Sin clasificación publicada.</p>'}`);
+}
+function clubs(d=Number(C.division)||homeDivision){
+ const groups=[...new Set(Object.values(directory(d)).filter(p=>divisionOf(p)===d).map(p=>p.team))].sort((a,b)=>a.localeCompare(b,'es'));
+ modal('Liga española · Clubes',`${C.division&&!demo?'<b>'+leagueTitle(d)+'</b>':divisionSelect(d,'clubDivision')}
+ <p class="mut">${groups.length} clubes · ${demo?'Plantillas de ejemplo':'Jugadores disponibles'}</p><div class="clubGrid">${groups.map(team=>`<button class="ghost" data-action="club" data-club="${esc(team)}">${badge(team)}${esc(team)}</button>`).join('')}</div>`);
+ if(demo||!C.division)$('#clubDivision').onchange=e=>clubs(Number(e.target.value));
+}
+function club(team){
+ const division=tinfo(team)[2];
+ if(demo&&division&&C.division&&Number(C.division)!==division){
+  const pool=directory(division);
+  modal(team,`<button class="link" data-action="clubs" data-division="${division}">Otros clubes</button><small>Otra división · Solo consulta</small>`+
+   Object.entries(pool).filter(([,p])=>p.team===team).map(([id,p])=>`<button class="item" data-action="guest" data-id="${esc(id)}">${shirt(p)}<b class="grow cut">${esc(p.name)}</b>${p.pos} · ${fmt(p.price)}</button>`).join(''));
+  return;
+ }
+ const ids=Object.keys(P).filter(id=>P[id].team===team).sort((a,b)=>POS.indexOf(P[a].pos)-POS.indexOf(P[b].pos)||byPts(a,b));
+ if(!ids.length)return;
+ const coach=coachList().find(c=>c.team===team);
+ modal(team,`<div class="line"><b>${ids.length} jugadores</b><button class="link" data-action="clubs" data-division="${divisionOf(P[ids[0]])}">Otros clubes</button></div>
+ ${coach?'<small>'+esc(coach.name)+'</small>':''}<p class="mut">Toca un futbolista para ver todas sus jornadas y sus precios.</p>
+ ${ids.map(id=>playerLink(id,ptsOf(id)+' pts',fmt(P[id].price))).join('')}`);
+}
+function renderHome(){
+ const claimed=T[uid]?.reward===dayMadrid(),last=latest(),leaders=parts()[0];
+ $('#v-home').innerHTML=`<div class="welcome panel"><div class="grow">
+ <small>${C.division?leagueTitle(C.division):'LIGA ESPAÑOLA'} · 2026/27</small>
+ <h2>${esc(C.name||'Mi liga')}</h2>
+ <p>${demo?'Datos de ejemplo · Guardado en este dispositivo':'Elige tu once y hasta cuatro suplentes'}</p>
+ </div><div class="pills">${demo?`<button class="ghost" data-action="leagues">Mis ligas</button><button data-action="createLeague">${icon('plus')} Crear liga</button>`:'<button data-go="team">Alinear equipo</button>'}</div></div>
+ <div class="hub">
+ <div class="stack">
+ <div class="panel"><div class="line"><h2 class="grow">Onces destacados</h2><small>${last?'Puntos J'+last.n+' · ':''}Valor 7 días</small></div>
+ <div class="awards">${Object.entries(awardNames).map(([key,title],i)=>`<button class="ghost" data-action="award" data-kind="${key}">${icon(['cup','alert','hot','down'][i])}<b>${title}</b><small>${i<2?'Puntos':'Valor'}</small></button>`).join('')}</div>
+ <div class="pills shortcuts"><button class="ghost" data-action="clubs">${icon('shirt')} Clubes</button><button class="ghost" data-action="transfers">${icon('swap')} Fichajes</button><button class="ghost" data-action="world">${icon('cup')} Mundial</button></div></div>
+ <div class="panel calendar">${fixtureList()}</div>
+ </div><div class="stack">
+ ${demo?`<div class="panel daily"><small>PREMIO DIARIO · 00:00 MADRID</small><h2>+500.000 €</h2>
+ <button data-action="reward" ${claimed?'disabled':''}>${claimed?'Cobrado hoy':'Cobrar recompensa'}</button></div>`:''}
+ <div class="panel"><div class="line"><h2 class="grow">Copa de tramos</h2>${icon('cup')}</div>
+ <p class="mut">Cada cinco jornadas tienes otra oportunidad de ganar un título.</p>
+ ${leaders?`<p>J${leaders.start} – J${endOfCup(leaders.start)} · ${esc(teamName(leaders.rows[0].u))} <b class="up">${leaders.rows[0].points} pts</b></p>`:''}
+ <button class="link" data-action="cup">Ver tramos ${icon('arrow')}</button></div>
+ <div class="panel side"><div class="line caption"><h2>Mercado del día</h2><button class="link" data-go="market">Ver todo ${icon('arrow')}</button></div>
+ ${availableOffers().sort((a,b)=>eff(last,b)-eff(last,a)).slice(0,3).map(id=>playerLink(id,fmt(P[id].price),last?'J'+last.n+' · '+(points(last,id)??'—')+' pts':'')).join('')||emptyMarket()}</div>
+ </div></div>`;
+ if(!C.division)$('#calendarDivision').onchange=e=>{homeDivision=Number(e.target.value);renderHome()};
+}
+Object.assign(actions,{guest:b=>guestCard(b.dataset.id),clubs:b=>clubs(Number(b.dataset.division)||Number(C.division)||homeDivision),club:b=>club(b.dataset.club),cup:showCup,world});
+
+// Sustituir solo en una compilación privada del titular. Nunca incluir el fichero de identificación en Git.
+const LEGAL_OWNER=null;
+const uiConsent='once.optional.v1',uiPrefs=()=>storageKey()+'.screen';
+function optionalAllowed(){
+ const c=readLocal(uiConsent,null);
+ return c?.allowed===true&&c.expires>Date.now();
+}
+function rememberScreen(){
+ if(!optionalAllowed()||!uid)return;
+ writeLocal(uiPrefs(),{layout,display});
+}
+function restoreScreen(){
+ if(!optionalAllowed()){
+  const choice=readLocal(uiConsent,null);
+  if(choice&&choice.expires<=Date.now()){writeLocal(uiConsent,null);for(const key of localKeys())if(key.endsWith('.screen'))writeLocal(key,null)}
+  return;
+ }
+ const pref=readLocal(uiPrefs(),{});
+ layout=pref.layout==='list'?'list':'pitch';
+ display=pref.display==='points'?'points':'price';
+}
+function ownerInfo(){
+ if(!LEGAL_OWNER)return '<p class="notice">Borrador para pruebas. Faltan los datos públicos de contacto y la revisión previa al lanzamiento.</p>';
+ const o=LEGAL_OWNER;
+ return `<p>Titular y responsable · ${esc(o.nombre)} · NIF ${esc(o.nif)}<br>${esc(o.domicilio)}, ${esc(o.codigoPostal)} ${esc(o.municipio)}, ${esc(o.pais)}<br>Contacto y privacidad · ${esc(o.correo)}</p>`;
+}
+const policyNav='<div class="pills"><button class="ghost" data-action="legal">Condiciones</button><button class="ghost" data-action="privacy">Privacidad</button><button class="ghost" data-action="cookies">Cookies y datos</button></div>';
+function legal(){
+ modal('Aviso legal y condiciones',policyNav+ownerInfo()+`
+ <p>Versión de prueba · 16 de diciembre de 2026. Once Fantasy es un juego independiente. Los nombres de competiciones identifican las divisiones deportivas. No existe patrocinio ni afiliación oficial.</p>
+ <h3 class="subheading">Participación y resultados</h3>
+ <p>Acceso gratuito. Los importes, cláusulas y recompensas son virtuales, sin valor de canje. No hay apuestas ni premios en dinero. En la demo solo se guardan simulaciones en el navegador. Los equipos confirmados al cierre puntúan según el reglamento de cada jornada.</p>
+ <button class="link" data-action="rules">Reglamento y puntos</button>
+ <p>Los datos deportivos pueden retrasarse o corregirse. Las correcciones justificadas se reflejarán en los resultados afectados. Podrás pedir una revisión indicando liga, jornada y operación. Se avisará de los cambios relevantes de reglas y condiciones antes de aplicarlos.</p>
+ <h3 class="subheading">Juego limpio y seguridad</h3>
+ <p>Utiliza un alias adecuado, protege tu cuenta y comunica cualquier acceso que no reconozcas. Queda prohibido acceder sin permiso a otras cuentas o datos, automatizar operaciones abusivas, manipular saldos o resultados, explotar fallos y suplantar identidades.</p>
+ <p>Si encuentras un fallo, detén la prueba y comunícalo por el canal de contacto. Indica la fecha y la función afectada sin enviar contraseñas ni datos ajenos. Podremos limitar temporalmente el acceso, investigar incidencias, revertir operaciones fraudulentas y suspender cuentas por infracciones acreditadas. Puedes pedir una revisión humana.</p>
+ <h3 class="subheading">Derechos y reclamaciones</h3>
+ <p>Se respetan los derechos de terceros sobre datos, marcas y obras. Los derechos originales sobre la aplicación pertenecen a sus titulares. No publiques contenido ilícito o ajeno sin permiso. Comunica infracciones, solicitudes de baja o incidencias al contacto indicado. Se preservan las responsabilidades legales y los derechos imperativos de consumidores, incluida la jurisdicción que corresponda.</p>`);
+}
+function privacy(){
+ modal('Privacidad',policyNav+ownerInfo()+`
+ <p>En la demo independiente, el juego conserva en este navegador tu alias, ligas, alineaciones, favoritos, cotizaciones y operaciones. Evita usar nombres reales. El HTML local no envía estos datos a un servidor ni incorpora analítica ni publicidad.</p>
+ <p>Los datos locales permanecen hasta el borrado del almacenamiento o la eliminación desde Cookies y datos. En un dispositivo compartido, otras personas con acceso al mismo perfil del navegador podrían verlos. El borrado no se puede deshacer.</p>
+ <h3 class="subheading">Modo compartido de prueba</h3>
+ <p>Al utilizar el entorno de Claude se usan los servicios de identidad y almacenamiento de ese entorno. La liga puede tratar el identificador de cuenta, nombre de perfil, equipo y puntuaciones para prestar el servicio solicitado. Los demás participantes pueden ver los equipos y resultados. Consulta las condiciones de la plataforma antes de usarla. El ranking mundial de la demo solo presenta ejemplos.</p>
+ <h3 class="subheading">Finalidades y derechos</h3>
+ <p>La gestión de las partidas se basa en la prestación del servicio solicitado. Recordar la vista es opcional y depende de tu consentimiento. Puedes retirarlo aquí en cualquier momento sin afectar a su uso anterior.</p>
+ <p>Puedes solicitar acceso, rectificación, supresión, limitación, oposición y portabilidad cuando proceda mediante el contacto del responsable. Puedes reclamar ante la Agencia Española de Protección de Datos en www.aepd.es.</p>
+ <p class="warn">Antes de abrir registros públicos se deben concretar el alojamiento, los encargados, las transferencias internacionales, la conservación, la protección de menores y el alcance del ranking.</p>`);
+}
+function cookies(){
+ modal('Cookies y datos',policyNav+`
+ <p>Este HTML no instala cookies publicitarias ni de seguimiento. Utiliza almacenamiento local propio para las ligas de prueba, el equipo, las cotizaciones y los cambios que pides guardar. Se conservan en este navegador hasta borrarlos.</p>
+ <p>Si lo autorizas, recordaremos tu preferencia de campo o lista y la vista de precio o puntos. Por defecto está desactivado. Guardamos tu elección durante 180 días. Puedes cambiarla sin perder tu plantilla.</p>
+ <p>Preferencia opcional · <b>${optionalAllowed()?'Aceptada':'Desactivada'}</b></p>
+ <div class="acts"><button class="ghost" data-action="consent" data-allow="yes">Aceptar opcionales</button><button class="ghost" data-action="consent" data-allow="no">Rechazar opcionales</button></div>
+ <button class="link" data-action="clearLocal">Borrar datos locales de Once</button>`);
+}
+function localKeys(){
+ const keys=[];
+ for(let i=0;i<localStorage.length;i++){
+  const k=localStorage.key(i);
+  if(k?.startsWith('once.v1.')||[uiConsent,ACTIVE,INDEX].includes(k))keys.push(k);
+ }
+ return keys;
+}
+Object.assign(actions,{legal,privacy,cookies,consent:b=>{
+ const allowed=b.dataset.allow==='yes';
+ if(!writeLocal(uiConsent,{allowed,expires:Date.now()+180*86400000})){dismiss();return toast('No se pudo guardar la preferencia.')}
+ if(allowed)rememberScreen();
+ else for(const key of localKeys())if(key.endsWith('.screen'))writeLocal(key,null);
+ cookies();
+},clearLocal:()=>modal('Eliminar datos locales',`<p>Se borrarán las ligas de prueba, los borradores, los favoritos y las preferencias de este navegador. Los datos compartidos del servidor se conservan. Es irreversible.</p><div class="acts">${confirmButton('Borrar datos locales')}</div>`,()=>{
+ for(const key of localKeys())writeLocal(key,null);
+ location.reload();
+})});
+
 // Se conserva el formato de las cinco fuentes del artifact.
 const pending=new Set(['players','market','teams','points','config']);
 let manual={},api={},profileRequest='';
@@ -1712,8 +2364,8 @@ function loadProfiles(){
 function received(key){
  pending.delete(key);
  if(pending.size)return;
- if(!ready||key==='players'||key==='market'){
-  P=Object.fromEntries(Object.entries({...manual,...api}).filter(([,p])=>p&&p.team&&p.name&&POS.includes(p.pos)&&Number.isFinite(Number(p.price))&&units(p.price)>0));
+ if(!ready||key==='players'||key==='market'||key==='config'){
+  P=Object.fromEntries(Object.entries({...manual,...api}).filter(([,p])=>p&&inLeague(p)&&p.team&&p.name&&POS.includes(p.pos)&&Number.isFinite(Number(p.price))&&units(p.price)>0));
   updateQuotes();
  }
  if(!ready||key==='points'){
@@ -1723,7 +2375,7 @@ function received(key){
   }
  }
  if(!ready){
-  restore();ready=true;failed=false;
+  restore();restoreScreen();ready=true;failed=false;
   $('#status').textContent='';
   $('#game').hidden=false;
  }else if(key==='teams'&&!saving&&signature(T[uid])!==baseTeam){
@@ -1741,6 +2393,9 @@ async function start(){
   demo=typeof window.claude==='undefined';
   if(demo){
    uid='local';admin=true;db=localStore();
+   const rotate=()=>{try{db.rotate()}catch(e){toast(e.message)}};
+   document.addEventListener('visibilitychange',rotate);
+   window.setInterval?.(rotate,60000);
    profiles={local:{name:'Mánager local'},a:{name:'Paula'},b:{name:'Hugo'},c:{name:'Nico'},d:{name:'Marta'}};
   }else{
    db=await window.claude.use('db');
@@ -1765,7 +2420,7 @@ async function start(){
    for(const d of s.docs){
     const m=d.data();
     for(const [id,name,pos,price,spts] of m.players||[]){
-     api['af'+id]={name,team:m.team,pos,price,spts,division:({140:1,141:2})[m.league]};
+     api['af'+id]={name,team:m.team,pos,price,spts,history:m.history?.[id],demand:m.demand?.[id],division:({140:1,141:2})[m.league]};
     }
    }
   });

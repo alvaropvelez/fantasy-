@@ -1,3 +1,6 @@
+import {timingSafeEqual} from 'node:crypto';
+const secret='test'.repeat(10);
+const authorized=()=>({method:'POST',headers:new Headers({'X-Sync-Secret':secret})});
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -67,21 +70,21 @@ function worker(max,fixture=f=>({fixture:{id:f},players:[side(1),side(2)]})){
     }
   };
   let handle;
-  const env={API_FOOTBALL_KEY:'test',MAX_REQUESTS:String(max)};
+  const env={SYNC_SECRET:secret,API_FOOTBALL_KEY:'test',MAX_REQUESTS:String(max)};
   const Deno={env:{get:k=>env[k]},serve:fn=>{handle=fn}};
   const fetch=async url=>{
     const f=Number(url.searchParams.get('id'));
     if(f)order.push(f);
     return {ok:true,json:async()=>({response:f>1?[fixture(f)]:[]})};
   };
-  runInNewContext(stripTypeScriptTypes(ts),{createClient:()=>sb,Deno,URL,Response,fetch,points,hasMatchData,POSMAP,matchRoles,cleanWindows});
+  runInNewContext(stripTypeScriptTypes(ts),{TextEncoder,timingSafeEqual,createClient:()=>sb,Deno,URL,Response,fetch,points,hasMatchData,POSMAP,matchRoles,cleanWindows});
   return {handle,log,processed,written,order,pages};
 }
 
 test('el contador se reinicia, se recorren más de 1000 jugadores y se reintentan partidos incompletos',async()=>{
   const w=worker(4);
   assert.equal((await w.handle({method:'GET'})).status,405);
-  const first=await (await w.handle({method:'POST'})).json();
+  const first=await (await w.handle(authorized())).json();
   assert.equal(first.ok,true);
   assert.equal(first.requests,4);
   assert.deepEqual(first.pending_stats,[1]);
@@ -89,7 +92,7 @@ test('el contador se reinicia, se recorren más de 1000 jugadores y se reintenta
   assert.deepEqual(w.pages,[0,500,1000,1001]);
   assert.equal(w.written[0].pos,'DEF');
   assert.equal(w.written[0].points,6);
-  const second=await (await w.handle({method:'POST'})).json();
+  const second=await (await w.handle(authorized())).json();
   assert.equal(second.requests,4);
   assert.deepEqual(w.order,[1,2,3,1]);
   assert.deepEqual(w.processed,[2,3]);
@@ -139,11 +142,21 @@ test('la sincronización guarda entrada, salida y portería a cero aunque el riv
       ]
     };
   });
-  const result=await workerWithEvents.handle({method:'POST'});
+  const result=await workerWithEvents.handle(authorized());
   assert.equal(result.status,200);
   const away=workerWithEvents.written.find(p=>p.player_id===1002);
   assert.equal(away.appearance,'sub');
   assert.equal(away.minutes,26);
   assert.equal(away.bench_clean,true);
   assert.equal(away.points,1);
+});
+
+test('la sincronización rechaza a quien no tiene el secreto, antes de consumir cuota',async()=>{
+  const w=worker(4);
+  for(const key of ['', 'x'.repeat(secret.length)]){
+    const res=await w.handle({method:'POST',headers:new Headers({'X-Sync-Secret':key})});
+    assert.equal(res.status,403);
+  }
+  assert.equal(w.log.length,0);
+  assert.equal(w.order.length,0);
 });

@@ -1,0 +1,35 @@
+# Turno de Claude · Conectar el juego compartido
+
+Parte de la rama `codex/once-mercado-jornadas` del PR 1. Crea una rama hija desde su última revisión. Trabaja por entregas y deja constancia de la última revisión probada. La demo y el cliente de documentos comparten `web/index.html`. El diseño y las reglas locales ya están implementados. Evita reemplazar el HTML o reescribir migraciones ya aplicadas.
+
+## Qué está listo
+
+- En el navegador independiente se pueden crear ligas de prueba por división. La liga inicial de ejemplo reúne ambas y tiene rivales simulados. Las nuevas empiezan con una cuenta local. El calendario, entrenadores, nombres, plantillas, precios y resultados de ejemplo no constituyen una fuente deportiva.
+- El modo antiguo de documentos de Claude sigue leyendo las cinco fuentes del README. Sirve para conservar partidas. Las funciones nuevas que requieren cobros atómicos se limitan a la demo mientras se conecta un servidor de confianza. No importar nunca ejemplos en una liga compartida.
+- En PostgreSQL, `20261216211353_league_economy.sql` define ligas, participantes, propiedad, mercado, libro de operaciones, precios, tabla mundial y funciones de servicio. `20261216212134_secure_sync_cron.sql` protege la sincronización y programa el mercado a medianoche de Madrid. No están aplicadas en producción.
+- Las pruebas de la interfaz están en `tests/game.test.mjs` y `tests/touch.mjs`. El cálculo de suplentes está en `benchGame` y `benchResult`. Consulta el README antes de tocar los cierres o el contrato de datos.
+
+## 1. Identidad, ligas e inventario
+
+1. Crea la capa de servidor en una instalación de desarrollo. Verifica la sesión y la pertenencia en cada ruta. El servidor obtiene `who` de la sesión verificada. Nunca aceptes del navegador un UID como identidad, un rol, saldo, total de puntos o cláusula. No expongas las tablas ni la clave de servicio al cliente. Usa límites de frecuencia, comprobación del origen según el transporte, permisos por liga y transacciones con control de versión.
+2. Implementa crear, invitar, entrar y cambiar de liga. Genera códigos aleatorios caducables. Usa una transacción para el alta, con bloqueo de liga y restricción de una participación por cuenta. Entrega 18 futbolistas libres de esa división con un once válido, 1500 unidades de saldo y ningún cobro por el reparto. Si el catálogo es insuficiente revierte el alta. Revisa antes de migrar las ligas antiguas que comparten jugadores. Conserva su historial y evita resolver duplicados en silencio.
+3. Persiste alineación, banquillo, reservas, entrenador y cierre. Valida en servidor el máximo de 25, titularidad exclusiva, formación, límite de 3 por club y hasta 4 suplentes. El entrenador opcional de la misma división no consume plaza. Un clausulazo no debe alterar ningún cierre anterior. Avisa al vendedor si necesita cubrir un hueco. Evita carreras entre una compra, dos cierres y una edición de plantilla. Incluye versión e identificador de operación en los reintentos.
+4. Adapta `save` y `executeOp`. Agrupa el guardado de cambios y sus compras o ventas en una única transacción de servidor. Llama a `fantasy_action(lid,who,request,action,pid,expected10,seller)` con un UUID estable por operación. `reward` no admite precio ni jugador. `boost` recibe el gasto en unidades de 100.000 €, `buy` y `sell` el importe esperado, `clause` la cláusula esperada y el vendedor. Los importes se recalculan en servidor. Publica el historial solo en la liga correspondiente. Devuelve las versiones nuevas de ambos clubes tras un traspaso.
+5. Conecta `rotate_market(lid)` al abrir una liga nueva. Completa `previous_round` con la última jornada oficial terminada según `fixtures.round`. Mantén el mismo día y zona horaria en todas las rutas. No permitas cambiar el mercado al recargar la página.
+
+## 2. Datos deportivos y ranking
+
+- Conecta únicamente una fuente con derechos comprobados. Traduce ligas 140 y 141 a divisiones 1 y 2. Los identificadores `af123` en el cliente equivalen al jugador 123 en SQL. No uses nombres como identidad. El catálogo de ambas competiciones se consulta por separado de la plantilla elegible. No incrustes listados ni históricos enteros en cada actualización si el volumen crece.
+- Para la interfaz actual, `config/main` admite `division`, `seasonStart`, `roundCount`, `coaches` con id, name, team y division, y `fixtures` con n, division, kickoff ISO, home, away y status. Añade `offers` como lista de identificadores, `offersDay` como fecha de Madrid y `transfers` con day, at en milisegundos, id, player, type, from, to y cost en décimas de millón. En producción limita el historial con paginación.
+- La ficha de un jugador admite `history` y `demand` como mapas por fecha AAAA-MM-DD. En los documentos de mercado, agrúpalos primero por id numérico. Convierte `fantasy_prices.price10` a millones. No interpolar días sin registro ni inventar precios de antes del primer corte. Muestra demanda y contribución diaria.
+- Cierra automáticamente al inicio de jornada en una transacción con reloj del servidor. Importa estadísticas, alineaciones y eventos, contemplando aplazados y partidos dobles. Congela `coaches[uid]` con id y nombre. Completa `coachScores[id]` con victoria 3, empate 1 y derrota 0. Deja los resultados pendientes sin valor. Mantén cualquier corrección autorizada con su auditoría.
+- Recalcula `total_points` de fotos cerradas, nunca de la plantilla actual. Sirve `fantasy_world` para la temporada, ordenado por place, con alias, posición y points. Añade paginación y «mi posición». La vista elige la mejor liga por persona. Usa únicamente alias públicos revisados y trata los empates con la misma posición. La demo presenta una previsualización local.
+- Para prolongar el interés al terminar la liga, conserva el palmarés por temporada, el campeón de cada tramo, el mejor suplente y una revancha voluntaria con los mismos rivales. Al reiniciar temporada, conserva el histórico sin trasladar el saldo. No envíes invitaciones sin acción expresa del usuario.
+
+## 3. Entrega y comprobación
+
+Ejecuta `node --test tests/*.test.mjs`. Con Playwright y Chromium disponibles ejecuta `node tests/touch.mjs`. En una base aislada ejecuta las migraciones, `tests/bench.sql` y `tests/economy.sql`. Prueba también el cron y Vault en Supabase de prueba. Configura los secretos indicados en el README antes de actualizar la función.
+
+Prueba dos cuentas en dos divisiones, repetición de la misma solicitud, dos compradores simultáneos, día de cambio de hora, datos tardíos, cierre con un entrenador y cuatro suplentes, recuperación tras error y restauración de copia. Verifica que una cuenta externa no pueda leer fichajes de otra liga ni alterar puntos. Revisa [PUBLICACION.md](PUBLICACION.md) con el titular antes de abrir registros.
+
+Entrega un PR con pasos reproducibles, resultados y pendientes. El siguiente turno de Codex revisará la integración, el uso desde móvil, el rendimiento, la validación de datos y el palmarés. No publiques ni incluyas datos personales, secretos o archivos privados en el repositorio.

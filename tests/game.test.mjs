@@ -37,7 +37,7 @@ function setup({storage = new Map(), claude} = {}) {
     },
     localStorage: {
       getItem: key => storage.get(key), setItem: (key,v) => storage.set(key,v),
-      removeItem: key => storage.delete(key)
+      get length(){return storage.size},key:i=>[...storage.keys()][i],removeItem: key => storage.delete(key)
     },
     setTimeout() {}, clearTimeout() {}, structuredClone
   };
@@ -46,12 +46,22 @@ function setup({storage = new Map(), claude} = {}) {
       element: $, actions, choose: deal, navigate, edit, save, sample, formations, slots,
       snapshot, problem, ranking, linePts, cash, render, openMarket, changeForm,
       benchGame, benchResult, benchPts, roster, initialSquad, nextSquad, move, putOnBench, squadProblem,
-      toggleFavorite, change, updateQuotes, restore, dirty, bestForm, possible, inspect,
+      exampleGame, tickEconomy, chooseOffers, award, coachScore, chart, upcoming, dayMadrid, shiftDay, executeOp, clause10, savedRole, availableOffers, playerDetail, transaction, parts, priceAt, optimal:optimum, toggleFavorite, change, updateQuotes, restore, dirty, bestForm, possible, inspect,
       get state() { return {P,T,J,C,draft,db,ready,failed,conflict,admin,uid,favorites}; },
       started: start()
     };
   }`),context);
   return context.app;
+}
+
+// Escenario de regresión fijo. Las ofertas normales rotan con la fecha de Madrid.
+function withStriker(storage = new Map()) {
+  setup({storage});
+  const data=JSON.parse(storage.get('once.v1.demo'));
+  const config=data.config.main;
+  config.offers=['d11',...config.offers.filter(id=>id!=='d11')].slice(0,15);
+  storage.set('once.v1.demo',JSON.stringify(data));
+  return setup({storage});
 }
 
 test('la demo arranca y presenta el once, los rivales y todas las secciones', async () => {
@@ -60,6 +70,8 @@ test('la demo arranca y presenta el once, los rivales y todas las secciones', as
   assert.equal(a.state.ready, true);
   assert.equal(a.state.failed, false);
   assert.equal(a.state.admin, true);
+  assert.match(a.element('#v-home').innerHTML,/Crear liga/);
+  a.navigate('team');
   assert.equal((a.element('#pitch').innerHTML.match(/data-player=/g)||[]).length,11);
   for (const t of Object.values(a.state.T)) assert.equal(a.problem(t.players),'',t.name);
   for (const v of ['market','table','rounds','admin','team']) a.navigate(v);
@@ -67,7 +79,7 @@ test('la demo arranca y presenta el once, los rivales y todas las secciones', as
   assert.match(a.element('#breakdown').innerHTML,/Automático/);
 });
 
-test('siete formaciones completas y ningún once fuera de los límites', () => {
+test('quince formaciones completas y ningún once fuera de los límites', () => {
   const {state:{P},problem,formations,slots}=setup();
   const pos=['POR','DEF','MED','DEL'];
   const make=(q,n)=>Array.from({length:n},(_,i)=>{
@@ -75,7 +87,7 @@ test('siete formaciones completas y ningún once fuera de los límites', () => {
     P[id]={name:id,team:id,pos:q,price:5};
     return id;
   });
-  assert.equal(new Set(formations).size,7);
+  assert.equal(new Set(formations).size,15);
   for (const f of formations) {
     const ids=slots(f).flatMap((n,i)=>make(pos[i],n));
     assert.equal(ids.length,11);
@@ -101,7 +113,7 @@ test('los precios no reducen el saldo inicial, bajas, duplicados y límite de tr
 
 test('cancelar un cambio mantiene el titular, los borradores sobreviven a la recarga', async () => {
   const storage=new Map();
-  const a=setup({storage});
+  const a=withStriker(storage);
   a.openMarket('DEL','d9');
   a.choose('d11');
   assert.match(a.element('#preview').innerHTML,/Saldo después/);
@@ -129,6 +141,7 @@ test('cancelar un cambio mantiene el titular, los borradores sobreviven a la rec
 
 test('no se publica un borrador incompleto ni se pierde al fallar la escritura', async () => {
   const a=setup(), {draft,db}=a.state;
+  a.navigate('team');
   a.edit({...draft,players:draft.players.slice(1)});
   await a.save();
   assert.equal(a.state.T.local.players.length,11);
@@ -143,13 +156,14 @@ test('no se publica un borrador incompleto ni se pierde al fallar la escritura',
 
 test('el filtro recorre más de 150 resultados y la búsqueda ignora tildes', () => {
   const a=setup();
-  for(let i=0;i<180;i++) a.state.P['more'+i]={name:'Álvaro '+i,team:'Racing',pos:'DEF',price:5};
+  for(let i=0;i<180;i++) a.state.P['more'+i]={name:'Álváro Buscable '+i,team:'Racing',pos:'DEF',price:5};
   a.navigate('market');
-  a.element('#fq').value='alvaro';
+  a.actions.catalogMode();
+  a.element('#fq').value='alvaro buscable';
   a.element('#fq').oninput();
   assert.match(a.element('#mcount').textContent,/180/);
   for(let i=0;i<4;i++)a.actions.more();
-  assert.equal((a.element('#mlist').innerHTML.match(/data-player=/g)||[]).length,180);
+  assert.equal((a.element('#mlist').innerHTML.match(/class="item" data-player=/g)||[]).length,180);
   assert.equal(a.element('#more').hidden,true);
   a.element('#fprice').value='4.9';
   a.element('#fprice').oninput();
@@ -184,7 +198,7 @@ test('empates, desglose de otro equipo y distinción entre cero y datos pendient
   J.j4=j;
   assert.ok(a.ranking(j).every(r=>r.rank===1));
   j.apts={d14:0};
-  j.pts={d9:7};
+  j.pts={[j.lineups.a.find(id=>id!=='d14')]:7};
   a.inspect('a');
   assert.equal(a.element('#manager').value,'a');
   assert.match(a.element('#breakdown').innerHTML,/Manual/);
@@ -246,9 +260,9 @@ test('la fuente de Claude no se mezcla con la demo y detecta otra sesión',async
 test('completar el once mantiene las elecciones y solo edita el borrador', () => {
   const a=setup(), {draft}=a.state;
   const original=[...a.state.T.local.players];
-  const kept=['d9','d1','d3'];
+  const kept=['d1','d3'];
   for (const form of a.formations) {
-    a.edit({...draft,players:kept,form,reserves:Object.keys(a.state.P).filter(id=>!kept.includes(id)),bench:[]});
+    a.edit({...draft,players:kept,form,reserves:['POR','DEF','MED','DEL'].flatMap(pos=>Object.keys(a.state.P).filter(id=>!kept.includes(id)&&a.state.P[id].pos===pos).slice(0,6)).slice(0,23),bench:[]});
     a.actions.suggest();
     a.actions.confirm();
     const ids=a.state.draft.players;
@@ -276,7 +290,7 @@ test('la cotización solo compara con un día anterior observado',()=>{
 });
 
 test('un precio nuevo obliga a revisar el cambio antes de aplicarlo',()=>{
-  const a=setup(),before=[...a.state.draft.players];
+  const a=withStriker(),before=[...a.state.draft.players];
   a.openMarket('DEL','d9');
   a.choose('d11');
   a.element('#out').value='d9';
@@ -373,7 +387,7 @@ test('mismo jugador, dos partidos y dos mánager con distinto rol fantasy',()=>{
 
 test('saldo, cambios internos, fichajes, persistencia y un cierre protegen el mismo banquillo',async()=>{
   const storage=new Map();
-  const a=setup({storage});
+  const a=withStriker(storage);
   a.move('d24','reserves');
   assert.equal(a.state.draft.bench.length,3);
   a.move('d25','bench');
@@ -434,4 +448,109 @@ test('un suplente y un titular se intercambian sin coste ni jugadores perdidos',
   assert.ok(next.bench.includes('d3'));
   assert.ok(next.players.includes('d23'));
   assert.equal(a.squadProblem(next),'');
+});
+
+test('creación aislada por categoría, reparto, 15 ofertas, tres destacados y día siguiente',()=>{
+  const a=setup(),day=a.dayMadrid();
+  for(const d of [1,2]){
+    const data=a.exampleGame('Mi liga',d);
+    assert.equal(a.roster(data.teams.local).length,18);
+    assert.equal(data.teams.local.cash10,1500);
+    const c=data.config.main;
+    assert.equal(c.coaches.length,d===1?20:22);
+    assert.ok(c.coaches.every(t=>t.division===d));
+    assert.equal(a.upcoming(c.fixtures,d).length,d===1?10:11);
+    a.tickEconomy(data,day);
+    const first=[...c.offers];
+    assert.equal(new Set(first).size,15);
+    assert.ok(first.filter(id=>data.points.j3.apts[id]>=10).length>=3);
+    assert.ok(first.every(id=>!a.roster(data.teams.local).includes(id)));
+    a.tickEconomy(data,day);assert.deepEqual([...c.offers],first);
+    a.tickEconomy(data,a.shiftDay(day,1));
+    assert.ok(c.offers.every(id=>!first.includes(id)));
+    assert.equal(c.offers.length,15);
+  }
+});
+
+test('la hora de Madrid cambia de día y ordena una jornada sin mezclar competiciones',()=>{
+  const a=setup();
+  assert.equal(a.dayMadrid(new Date('2026-07-14T22:15:00Z')),'2026-07-15');
+  const data=[['12',1,5],['09',1,5],['10',2,5],['18',1,6],['08',1,4]].map(([h,division,n])=>({n,division,kickoff:'2026-12-10T'+h+':00Z'}));
+  const rows=a.upcoming(data,1,Date.parse('2026-12-10T08:30Z'));
+  assert.deepEqual(rows.map(f=>f.kickoff.slice(11,13)),['09','12']);
+});
+
+test('cuatro onces legales por división, series diarias y ficha de titular guardado',()=>{
+  const a=setup();
+  for(const d of [1,2])for(const kind of ['best','worst','up','down']){
+    const r=a.award(kind,3,d);
+    assert.equal(a.problem(r.ids),'');
+    assert.equal(a.bestForm(r.ids,r.f),r.f);
+  }
+  assert.equal(a.savedRole('d1'),'Titular guardado');
+  a.move('d1','reserves');
+  assert.equal(a.savedRole('d1'),'Titular guardado');
+  for(const [key,n] of [['three',3],['five',5],['w',14]]){
+    assert.equal((a.chart('d2',key).match(/<circle /g)||[]).length,n);
+  }
+  a.playerDetail('d9');
+  assert.match(a.element('#content').innerHTML,/Puntos por jornada/);
+});
+
+test('entrenador opcional, cambio congelado al cierre, victoria, empate y derrota',async()=>{
+  const a=setup(),coach=a.state.C.coaches[0].id;
+  a.edit({...a.state.draft,coach});await a.save();
+  const j=a.snapshot(4,null);
+  assert.equal(a.coachScore(j,'local'),null);
+  for(const n of [3,1,0]){
+    j.coachScores={[coach]:n};
+    assert.equal(a.linePts(j,'local'),n);
+  }
+  a.state.T.local.coach='';
+  assert.equal(j.coaches.local.id,coach);
+  assert.match(a.squadProblem({...a.state.draft,coach:'xxx'}),/entrenador/);
+});
+
+test('recompensa una sola vez por liga y día, inversión y clausulazo contable',()=>{
+  const storage=new Map(),a=setup({storage});
+  a.executeOp({kind:'reward'});a.executeOp({kind:'reward'});
+  assert.equal(a.state.draft.cash10,1505);
+  a.executeOp({kind:'boost',id:'d1',cost:10});
+  assert.equal(a.state.draft.cash10,1495);
+  assert.equal(a.clause10(a.state.draft,'d1'),70);
+  const c=setup({storage});
+  c.executeOp({kind:'reward'});assert.equal(c.state.draft.cash10,1495);
+  const id=c.state.T.a.players[0],cost=c.clause10(c.state.T.a,id);
+  const deal={kind:'clause',from:'a',id,cost};
+  c.executeOp({...deal,cost:cost-1});assert.equal(c.state.draft.cash10,1495);
+  c.executeOp(deal);c.executeOp(deal);
+  assert.equal(c.state.draft.cash10,1495-cost);
+  assert.equal(c.state.T.a.cash10,1500+cost);
+  assert.ok(c.state.draft.reserves.includes(id));
+  assert.ok(!c.roster(c.state.T.a).includes(id));
+  assert.equal(c.state.C.transfers.length,1);
+});
+
+test('solo operaciones confirmadas, sin fichajes ajenos a la rotación ni ficha 26',async()=>{
+  const a=setup(),id=a.availableOffers()[0],t=a.state.draft;
+  const off=Object.keys(a.state.P).find(k=>!a.state.C.offers.includes(k)&&!a.roster(t).includes(k));
+  a.openMarket('','','reserves');
+  a.choose(off);a.actions.confirm();assert.equal(a.dirty(),false);
+  a.choose(id);a.actions.confirm();assert.equal(a.state.C.transfers,undefined);
+  await a.save();
+  assert.equal(a.state.C.transfers[0].type,'buy');
+  const full={...t,reserves:[...t.reserves,...a.availableOffers().slice(0,7)]};
+  assert.equal(a.squadProblem(full),'');
+  assert.match(a.squadProblem(a.nextSquad(full,id,'reserves')),/25/);
+});
+
+test('la preferencia de interfaz es opcional, revocable y no borra el equipo',()=>{
+  const storage=new Map(),a=setup({storage});
+  assert.ok(!storage.has('once.v1.demo.prefs.screen'));
+  a.actions.consent({dataset:{allow:'yes'}});
+  assert.ok(storage.has('once.v1.demo.prefs.screen'));
+  a.actions.consent({dataset:{allow:'no'}});
+  assert.ok(!JSON.parse(storage.get('once.optional.v1')).allowed);
+  assert.ok(!storage.has('once.v1.demo.prefs.screen'));
+  assert.ok(storage.has('once.v1.demo'));
 });
