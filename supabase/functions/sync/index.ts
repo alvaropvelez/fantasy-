@@ -1,0 +1,129 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// Sincroniza LaLiga (140) y LaLiga Hypermotion (141) desde API-Football.
+// Orden: equipos -> calendario -> plantillas caducadas -> estadísticas de partidos terminados -> precios.
+const KEY = Deno.env.get("API_FOOTBALL_KEY") ?? "";
+const SEASON = Number(Deno.env.get("SEASON") ?? 2026);
+const MAX = Number(Deno.env.get("MAX_REQUESTS") ?? 90);
+const LEAGUES = [140, 141];
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+const NAMES: Record<number, [string, string[]][]> = {
+  140: [["Alavés",["alaves"]],["Athletic Club",["athletic"]],["Atlético de Madrid",["atletico"]],["Barcelona",["barcelona"]],["Celta",["celta"]],["Deportivo",["deportivo","coruna"]],["Elche",["elche"]],["Espanyol",["espanyol"]],["Getafe",["getafe"]],["Levante",["levante"]],["Málaga",["malaga"]],["Osasuna",["osasuna"]],["Racing",["racing","santander"]],["Rayo Vallecano",["rayo"]],["Real Betis",["betis"]],["Real Madrid",["real-madrid"]],["Real Sociedad",["sociedad"]],["Sevilla",["sevilla"]],["Valencia",["valencia"]],["Villarreal",["villarreal"]]],
+  141: [["Albacete",["albacete"]],["Almería",["almeria"]],["Andorra",["andorra"]],["Burgos",["burgos"]],["Cádiz",["cadiz"]],["Castellón",["castellon"]],["Celta Fortuna",["celta","fortuna"]],["Ceuta",["ceuta"]],["Córdoba",["cordoba"]],["Eibar",["eibar"]],["Eldense",["eldense"]],["Girona",["girona"]],["Granada",["granada"]],["Las Palmas",["palmas"]],["Leganés",["leganes"]],["Mallorca",["mallorca"]],["Real Oviedo",["oviedo"]],["Real Sociedad B",["sociedad"]],["Sabadell",["sabadell"]],["Sporting",["sporting","gijon"]],["Tenerife",["tenerife"]],["Valladolid",["valladolid"]]],
+};
+const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function localName(league: number, api: string) {
+  const s = slug(api), words = s.split("-");
+  for (const [name, keys] of NAMES[league] ?? []) if (keys.some(k => k.includes("-") ? s.includes(k) : words.includes(k))) return name;
+  return api;
+}
+const POSMAP: Record<string, string> = { Goalkeeper: "POR", Defender: "DEF", Midfielder: "MED", Attacker: "DEL", G: "POR", D: "DEF", M: "MED", F: "DEL" };
+
+let used = 0;
+class Budget extends Error {}
+async function af(path: string, params: Record<string, string | number>) {
+  if (used >= MAX) throw new Budget("budget");
+  used++;
+  const u = new URL("https://v3.football.api-sports.io/" + path);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, String(v));
+  const r = await fetch(u, { headers: { "x-apisports-key": KEY } });
+  const j = await r.json();
+  const errs = j.errors && (Array.isArray(j.errors) ? j.errors : Object.values(j.errors));
+  if (!r.ok || (errs && errs.length)) throw new Error("API-Football: " + JSON.stringify(j.errors ?? r.status));
+  return j;
+}
+
+// Tabla de puntos
+const GOAL: Record<string, number> = { POR: 10, DEF: 6, MED: 5, DEL: 4 };
+const ASSIST: Record<string, number> = { POR: 8, DEF: 5, MED: 3, DEL: 3 };
+const CLEAN: Record<string, number> = { POR: 6, DEF: 4, MED: 2, DEL: 1 };
+function points(pos: string, s: any, against: number) {
+  const m = s.minutes ?? 0;
+  if (m <= 0) return 0;
+  let p = m >= 60 ? 2 : 1;
+  p += (s.goals ?? 0) * GOAL[pos];
+  p += (s.assists ?? 0) * ASSIST[pos];
+  if (m >= 60 && against === 0) p += CLEAN[pos];
+  if (pos === "POR" || pos === "DEF") p -= Math.floor(against / 2);
+  if (pos === "POR") p += Math.floor((s.saves ?? 0) / 3);
+  p += 5 * (s.pen_saved ?? 0) - 2 * (s.pen_missed ?? 0) - (s.yellow ?? 0) - 3 * (s.red ?? 0);
+  return p;
+}
+
+const check = (r: { error: any }) => { if (r.error) throw new Error("DB: " + r.error.message); return r; };
+
+Deno.serve(async () => {
+  const out: Record<string, unknown> = { season: SEASON };
+  try {
+    if (!KEY) throw new Error("Falta el secreto API_FOOTBALL_KEY");
+    // 1. Equipos (si faltan o cada 7 días)
+    const { data: teams } = check(await sb.from("teams").select("id,league,updated_at,squad_at")) as any;
+    const weekAgo = Date.now() - 7 * 864e5;
+    if (!teams.length || teams.some((t: any) => new Date(t.updated_at).getTime() < weekAgo)) {
+      for (const lg of LEAGUES) {
+        const j = await af("teams", { league: lg, season: SEASON });
+        const rows = j.response.map((x: any) => ({ id: x.team.id, api_name: x.team.name, name: localName(lg, x.team.name), league: lg, updated_at: new Date().toISOString() }));
+        check(await sb.from("teams").upsert(rows));
+        out["teams_" + lg] = rows.length;
+      }
+    }
+    // 2. Calendario completo de las dos ligas
+    let fx = 0;
+    for (const lg of LEAGUES) {
+      const j = await af("fixtures", { league: lg, season: SEASON });
+      const rows = j.response.map((x: any) => ({ id: x.fixture.id, league: lg, round: x.league.round, kickoff: x.fixture.date, status: x.fixture.status.short, home_id: x.teams.home.id, away_id: x.teams.away.id, home_goals: x.goals.home, away_goals: x.goals.away, updated_at: new Date().toISOString() }));
+      for (let i = 0; i < rows.length; i += 200) check(await sb.from("fixtures").upsert(rows.slice(i, i + 200)));
+      fx += rows.length;
+    }
+    out.fixtures = fx;
+    // 3. Plantillas sin sincronizar en 7 días
+    const { data: stale } = check(await sb.from("teams").select("id,squad_at").or(`squad_at.is.null,squad_at.lt.${new Date(weekAgo).toISOString()}`).order("squad_at", { nullsFirst: true })) as any;
+    let squads = 0;
+    for (const t of stale) {
+      if (used >= MAX - 5) break; // deja margen para estadísticas
+      const j = await af("players/squads", { team: t.id });
+      const list = j.response[0]?.players ?? [];
+      const rows = list.filter((p: any) => POSMAP[p.position]).map((p: any) => ({ id: p.id, name: p.name, team_id: t.id, pos: POSMAP[p.position], active: true, updated_at: new Date().toISOString() }));
+      if (rows.length) {
+        check(await sb.from("players").upsert(rows, { ignoreDuplicates: false }));
+        check(await sb.from("players").update({ active: false }).eq("team_id", t.id).not("id", "in", `(${rows.map((r: any) => r.id).join(",")})`));
+      }
+      check(await sb.from("teams").update({ squad_at: new Date().toISOString() }).eq("id", t.id));
+      squads++;
+    }
+    out.squads = squads;
+    // 4. Estadísticas de partidos terminados sin procesar (los más antiguos primero)
+    const { data: done } = check(await sb.from("fixtures").select("id,kickoff,home_id,away_id,home_goals,away_goals").eq("processed", false).in("status", ["FT", "AET", "PEN"]).order("kickoff").limit(Math.max(0, MAX - used))) as any;
+    const { data: known } = check(await sb.from("players").select("id,pos")) as any;
+    const posOf = new Map<number, string>(known.map((p: any) => [p.id, p.pos]));
+    let matches = 0;
+    for (const f of done) {
+      let j;
+      try { j = await af("fixtures/players", { fixture: f.id }); } catch (e) { if (e instanceof Budget) break; throw e; }
+      const rows: any[] = [];
+      for (const side of j.response) {
+        const against = side.team.id === f.home_id ? (f.away_goals ?? 0) : (f.home_goals ?? 0);
+        for (const pl of side.players) {
+          const st = pl.statistics?.[0] ?? {};
+          const pos = posOf.get(pl.player.id) ?? POSMAP[st.games?.position] ?? "MED";
+          const s = { minutes: st.games?.minutes ?? 0, goals: st.goals?.total ?? 0, assists: st.goals?.assists ?? 0, conceded: st.goals?.conceded ?? 0, saves: st.goals?.saves ?? 0, yellow: st.cards?.yellow ?? 0, red: st.cards?.red ?? 0, pen_saved: st.penalty?.saved ?? 0, pen_missed: st.penalty?.missed ?? 0 };
+          rows.push({ fixture_id: f.id, player_id: pl.player.id, team_id: side.team.id, kickoff: f.kickoff, pos, ...s, rating: st.games?.rating ? Number(st.games.rating) : null, points: points(pos, s, against) });
+        }
+      }
+      if (rows.length) check(await sb.from("player_stats").upsert(rows));
+      check(await sb.from("fixtures").update({ processed: true }).eq("id", f.id));
+      matches++;
+    }
+    out.matches = matches;
+    // 5. Precios según rendimiento
+    check(await sb.rpc("recompute_prices"));
+    out.ok = true;
+  } catch (e) {
+    out.ok = e instanceof Budget;
+    out.error = e instanceof Budget ? "Límite de peticiones del día alcanzado; seguirá en la próxima ejecución" : String((e as Error).message ?? e);
+  }
+  out.requests = used;
+  await sb.from("sync_log").insert({ requests: used, summary: out });
+  return new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json" } });
+});

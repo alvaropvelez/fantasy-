@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fantasy LaLiga</title>
+<meta name="claude:search" content="Juego de fantasy de fútbol para un grupo de amigos con los equipos de LaLiga EA Sports y LaLiga Hypermotion. Cada participante ficha 11 futbolistas con un presupuesto, los ve colocados en un campo y suma puntos por jornada en una clasificación compartida. Parecido a Fantasy Premier League, Biwenger o LaLiga Fantasy.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f0,#0c1510);--card:light-dark(#fff,#15221a);--ink:light-dark(#10180f,#eef3ec);--mut:light-dark(#56665a,#a3b5a7);--line:light-dark(#dbe3d8,#26372b);--pitch:light-dark(#1d7a3e,#155a2e);--deep:light-dark(#0f4a25,#0a2e18);--acc:#ff5a36}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.05;margin:0;font-weight:700}
+h2{font-size:28px;margin:28px 0 12px}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+main{max-width:1240px;margin:0 auto;padding:0 16px 64px}
+small,.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--deep);color:#fff}
+.hd{max-width:1240px;margin:0 auto;padding:22px 16px 0}
+header h1{font-size:44px}
+header p{margin:4px 0 14px;color:#cfe6d4}
+nav{display:flex;gap:6px;overflow-x:auto}
+nav button{flex:none;background:transparent;color:#cfe6d4;border-radius:10px 10px 0 0;padding:0 18px}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink)}
+.adm{display:none}body.admin .adm{display:block}
+#status:not(:empty){margin:16px 0;padding:12px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+</style>
+<header><div class="hd">
+<h1 id="lname">Fantasy LaLiga</h1>
+<p id="sub">LaLiga EA Sports y LaLiga Hypermotion</p>
+<nav aria-label="Secciones">
+<button data-v="team" aria-current="true">Mi equipo</button>
+<button data-v="market">Mercado</button>
+<button data-v="table">Clasificación</button>
+<button data-v="admin" class="adm">Admin</button>
+</nav></div></header>
+
+<main>
+<div id="status">Cargando la liga…</div>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:20px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0}
+.stats div b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif}
+.stats div b.neg{color:var(--acc)}
+.pitch{position:relative;background:var(--pitch);border-radius:16px;padding:22px 8px;display:grid;gap:18px;overflow:hidden;
+background-image:repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 56px,transparent 56px 112px)}
+.pitch::before{content:"";position:absolute;left:8%;right:8%;top:50%;border-top:2px solid rgba(255,255,255,.35)}
+.pitch::after{content:"";position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border:2px solid rgba(255,255,255,.35);border-radius:50%}
+.row{position:relative;z-index:1;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.tok{display:grid;justify-items:center;gap:2px;width:84px;min-height:0;padding:0;background:none;color:#fff;font-weight:500}
+.tok b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fff;color:var(--deep);font:700 15px "Barlow Condensed",sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.tok span{font-size:13px;line-height:1.15;text-align:center;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tok i{font-style:normal;font-size:12px;color:#d6f0dc}
+.tok.empty b{background:transparent;border:2px dashed rgba(255,255,255,.7);color:#fff}
+.hint{margin:10px 0 0;font-size:14px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+</style>
+<section class="view" id="v-team">
+<div class="top">
+<label>Nombre de tu equipo<input id="tname" maxlength="40" placeholder="Ej.: Los Galácticos de Clinton"></label>
+<button id="tsave" disabled>Guardar equipo</button>
+</div>
+<div class="stats">
+<div><b id="left">100,0 M</b><small>presupuesto libre</small></div>
+<div><b id="count">0/11</b><small>jugadores</small></div>
+<div><b id="mypts">0</b><small>puntos totales</small></div>
+</div>
+<div class="pitch" id="pitch"></div>
+<p class="hint mut" id="tstatus"></p>
+<p class="hint mut">Toca un jugador del campo para quitarlo, o un hueco vacío para buscar en el mercado. Formación: 1 portero, 3–5 defensas, 3–5 medios, 1–3 delanteros, máximo 3 por club.</p>
+</section>
+
+<style>
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:20px 0 8px}
+ul.pl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+ul.pl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+body.admin ul.pl li{grid-template-columns:auto minmax(0,1fr) auto auto auto}
+ul.pl li.emp{display:block;color:var(--mut)}
+ul.pl small{display:block;font-size:14px}
+.pos{font:700 14px "Barlow Condensed",sans-serif;width:42px;text-align:center;padding:4px 0;border-radius:6px;color:#fff}
+.POR{background:#c88a00}.DEF{background:#2364aa}.MED{background:#1d7a3e}.DEL{background:#c4362b}
+.pr{font:700 18px "Barlow Condensed",sans-serif;white-space:nowrap}
+.del{padding:0 12px}
+@media(max-width:520px){ul.pl li{grid-template-columns:auto minmax(0,1fr) auto}ul.pl li .pr{grid-column:2;grid-row:2;font-size:16px}ul.pl li>button{grid-column:3;grid-row:1/3}body.admin ul.pl li{grid-template-columns:auto minmax(0,1fr) auto auto}body.admin ul.pl li .del{grid-column:4}}
+</style>
+<section class="view" id="v-market" hidden>
+<div class="filters">
+<select id="fcomp" aria-label="Competición"><option value="">Las dos ligas</option><option value="1">LaLiga EA Sports</option><option value="2">LaLiga Hypermotion</option></select>
+<select id="fteam" aria-label="Equipo"><option value="">Todos los equipos</option></select>
+<select id="fpos" aria-label="Posición"><option value="">Todas las posiciones</option><option value="POR">Porteros</option><option value="DEF">Defensas</option><option value="MED">Centrocampistas</option><option value="DEL">Delanteros</option></select>
+<select id="fsort" aria-label="Ordenar"><option value="pts">Más puntos</option><option value="price">Más caros</option><option value="cheap">Más baratos</option><option value="name">Nombre</option></select>
+<input id="fq" type="search" placeholder="Buscar jugador" aria-label="Buscar jugador">
+</div>
+<p class="mut" id="mcount"></p>
+<ul class="pl" id="mlist"></ul>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;margin-top:20px}
+th,td{text-align:start;padding:12px 8px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mut);font-weight:600}
+td.n{font:700 20px "Barlow Condensed",sans-serif}
+tr.me td{background:light-dark(#fff1ec,#2a1a14)}
+@media(max-width:600px){table{font-size:14px}th,td{padding:10px 4px}}
+</style>
+<section class="view" id="v-table" hidden>
+<table><thead><tr><th>#</th><th>Equipo</th><th>Mánager</th><th>Últ. jornada</th><th>Total</th></tr></thead><tbody id="tbody"></tbody></table>
+<p class="mut hint" id="tnote"></p>
+</section>
+
+<style>
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:20px}
+.box h2{margin-top:0;font-size:24px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+textarea{min-height:160px;font-family:ui-monospace,monospace;font-size:14px}
+.pe li{grid-template-columns:auto minmax(0,1fr) 90px!important}
+.pe input{text-align:center}
+pre.err{white-space:pre-wrap;color:var(--acc);font-size:14px}
+</style>
+<section class="view" id="v-admin" hidden>
+<div class="box"><h2>Ajustes de la liga</h2>
+<div class="g3">
+<label>Nombre de la liga<input id="cname" maxlength="40"></label>
+<label>Presupuesto (millones)<input id="cbud" type="number" min="10" step="1"></label>
+</div>
+<div class="acts"><button id="csave">Guardar ajustes</button></div></div>
+
+<div class="box"><h2>Cargar jugadores</h2>
+<p class="mut">Una línea por jugador: <b>Nombre; Equipo; Posición; Precio</b>. Posición: POR, DEF, MED o DEL. Si un jugador ya existe (mismo nombre y equipo) se actualiza.</p>
+<textarea id="imp" placeholder="Pedri; Barcelona; MED; 11,5&#10;Courtois; Real Madrid; POR; 7&#10;Asier Villalibre; Almería; DEL; 4,5"></textarea>
+<div class="acts"><button id="impgo">Cargar</button><span class="mut" id="impst"></span></div>
+<pre class="err" id="imperr"></pre></div>
+
+<div class="box"><h2>Cerrar jornada</h2>
+<p class="mut">Al cerrar, se congelan los equipos de todos tal y como estén ahora. Los puntos de esa jornada se cuentan con esas alineaciones, aunque luego hagan cambios.</p>
+<div class="acts"><button id="jclose">Cerrar jornada 1</button><span class="mut" id="jst"></span></div></div>
+
+<div class="box"><h2>Puntos por jornada</h2>
+<div class="g3"><label>Jornada<select id="pj"></select></label><label>Buscar<input id="pq" type="search"></label></div>
+<p class="mut hint">Solo salen los jugadores que estaban en algún equipo esa jornada. Los puntos de los partidos reales se rellenan solos cada mañana (en gris); si escribes un número, manda el tuyo.</p>
+<ul class="pl pe" id="plist"></ul>
+<div class="acts"><button id="psave">Guardar puntos</button><span class="mut" id="pst"></span></div></div>
+</section>
+</main>
+
+<style>#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;max-width:90vw;z-index:9}</style>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const TEAMS=[["Alavés","ALA",1],["Athletic Club","ATH",1],["Atlético de Madrid","ATM",1],["Barcelona","BAR",1],["Celta","CEL",1],["Deportivo","DEP",1],["Elche","ELC",1],["Espanyol","ESP",1],["Getafe","GET",1],["Levante","LEV",1],["Málaga","MAL",1],["Osasuna","OSA",1],["Racing","RAC",1],["Rayo Vallecano","RAY",1],["Real Betis","BET",1],["Real Madrid","RMA",1],["Real Sociedad","RSO",1],["Sevilla","SEV",1],["Valencia","VAL",1],["Villarreal","VIL",1],
+["Albacete","ALB",2],["Almería","ALM",2],["Andorra","AND",2],["Burgos","BUR",2],["Cádiz","CAD",2],["Castellón","CAS",2],["Celta Fortuna","CFO",2],["Ceuta","CEU",2],["Córdoba","COR",2],["Eibar","EIB",2],["Eldense","ELD",2],["Girona","GIR",2],["Granada","GRA",2],["Las Palmas","LPA",2],["Leganés","LEG",2],["Mallorca","MLL",2],["Real Oviedo","OVI",2],["Real Sociedad B","RSB",2],["Sabadell","SAB",2],["Sporting","SPO",2],["Tenerife","TEN",2],["Valladolid","VLL",2]];
+const POS=["POR","DEF","MED","DEL"],PN={POR:"porteros",DEF:"defensas",MED:"centrocampistas",DEL:"delanteros"};
+const LIM={POR:[1,1],DEF:[3,5],MED:[3,5],DEL:[1,3]},SIZE=11,PERCLUB=3;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const fmt=n=>(Number(n)||0).toFixed(1).replace(".",",")+" M";
+const tinfo=t=>TEAMS.find(x=>x[0]===t)||[t,String(t||"?").slice(0,3).toUpperCase(),0];
+let db=null,U=null,uid=null,admin=false,loaded=false;
+let P={},T={},J={},C={},draft=null,dirty=false,pe={},closeArm=false;
+const budget=()=>Number(C.budget)||100;
+const jornadas=()=>Object.values(J).sort((a,b)=>a.n-b.n);
+const eff=(j,id)=>Number(j.pts?.[id]??j.apts?.[id])||0;
+const ptsOf=id=>P[id]&&P[id].spts!=null?P[id].spts:jornadas().reduce((s,j)=>s+eff(j,id),0);
+const cost=ids=>ids.reduce((s,i)=>s+(Number(P[i]?.price)||0),0);
+const cnt=(ids,f)=>ids.filter(i=>P[i]&&f(P[i])).length;
+const linePts=(j,u)=>(j.lineups?.[u]||[]).reduce((a,p)=>a+eff(j,p),0);
+
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2800)}
+function show(v){document.querySelectorAll("section.view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll("nav button[data-v]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.v===v)))}
+document.querySelectorAll("nav button[data-v]").forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+function canAdd(id){
+ const ids=draft.players,p=P[id];
+ if(ids.includes(id))return "Ya está en tu equipo";
+ if(ids.length>=SIZE)return "Ya tienes 11 jugadores";
+ if(cnt(ids,x=>x.pos===p.pos)>=LIM[p.pos][1])return "Máximo "+LIM[p.pos][1]+" "+PN[p.pos];
+ if(cnt(ids,x=>x.team===p.team)>=PERCLUB)return "Máximo 3 jugadores del "+p.team;
+ if(cost(ids)+Number(p.price)>budget()+1e-9)return "No te llega el presupuesto";
+ const a=[...ids,id];let need=0;for(const q of POS)need+=Math.max(0,LIM[q][0]-cnt(a,x=>x.pos===q));
+ if(SIZE-a.length<need)return "Necesitas esos huecos para otras posiciones";
+ return "";
+}
+function teamMsg(){
+ const ids=draft.players.filter(i=>P[i]);
+ if(cost(ids)>budget()+1e-9)return "Te has pasado del presupuesto.";
+ const miss=POS.map(q=>{const n=LIM[q][0]-cnt(ids,x=>x.pos===q);return n>0?n+" "+(n>1?PN[q]:PN[q].slice(0,-1)):""}).filter(Boolean);
+ if(ids.length===SIZE)return dirty?"Equipo completo. No olvides guardarlo.":"Equipo completo y guardado.";
+ return "Te faltan "+(SIZE-ids.length)+" jugadores"+(miss.length?" (mínimo: "+miss.join(", ")+")":"")+".";
+}
+function renderTeam(){
+ if(!draft){$("#pitch").innerHTML="";return}
+ const ids=draft.players.filter(i=>P[i]);
+ if(document.activeElement!==$("#tname"))$("#tname").value=draft.name;
+ const left=budget()-cost(ids);
+ $("#left").textContent=fmt(left);$("#left").classList.toggle("neg",left<0);
+ $("#count").textContent=ids.length+"/11";
+ $("#mypts").textContent=jornadas().reduce((s,j)=>s+linePts(j,uid),0);
+ $("#pitch").innerHTML=["DEL","MED","DEF","POR"].map(q=>{
+  const mine=ids.filter(i=>P[i].pos===q),empty=Math.max(0,LIM[q][0]-mine.length);
+  return '<div class="row">'+mine.map(i=>'<button class="tok" data-rm="'+esc(i)+'" aria-label="Quitar '+esc(P[i].name)+'"><b>'+esc(tinfo(P[i].team)[1])+'</b><span>'+esc(P[i].name)+'</span><i>'+fmt(P[i].price)+'</i></button>').join("")
+  +('<button class="tok empty" data-pos="'+q+'" aria-label="Buscar '+PN[q]+'"><b>+</b><span>'+q+'</span></button>').repeat(empty)+'</div>';
+ }).join("");
+ $("#tstatus").textContent=teamMsg();
+ $("#tsave").disabled=!dirty;
+}
+function renderMarket(){
+ const c=$("#fcomp").value,t=$("#fteam").value,q=$("#fpos").value,s=slug($("#fq").value),o=$("#fsort").value;
+ let list=Object.entries(P).filter(([id,p])=>(!c||String(tinfo(p.team)[2])===c)&&(!t||p.team===t)&&(!q||p.pos===q)&&(!s||slug(p.name).includes(s))).map(([id,p])=>[id,p,ptsOf(id)]);
+ const by={pts:(a,b)=>b[2]-a[2]||b[1].price-a[1].price,price:(a,b)=>b[1].price-a[1].price,cheap:(a,b)=>a[1].price-b[1].price,name:(a,b)=>a[1].name.localeCompare(b[1].name)};
+ list.sort(by[o]);
+ const shown=list.slice(0,150),total=Object.keys(P).length;
+ $("#mcount").textContent=total?list.length+" jugadores"+(list.length>150?" · se muestran 150, usa los filtros":""):"";
+ $("#mlist").innerHTML=shown.map(([id,p,pts])=>{const inT=draft?.players.includes(id);
+  return '<li><span class="pos '+esc(p.pos)+'">'+esc(p.pos)+'</span><div><b>'+esc(p.name)+'</b><small>'+esc(p.team)+' · '+pts+' pts</small></div><span class="pr">'+fmt(p.price)+'</span>'
+  +(draft?'<button class="'+(inT?"ghost":"")+'" data-'+(inT?"rm":"add")+'="'+esc(id)+'">'+(inT?"Quitar":"Fichar")+'</button>':'<span></span>')
+  +(admin&&!id.startsWith("af")?'<button class="ghost del" data-del="'+esc(id)+'" aria-label="Borrar '+esc(p.name)+'">✕</button>':'')+'</li>'}).join("")
+  ||'<li class="emp">'+(total?"Ningún jugador con esos filtros.":"Todavía no hay jugadores. "+(admin?"Cárgalos en la pestaña Admin.":"El administrador de la liga tiene que cargarlos."))+'</li>';
+}
+async function renderTable(){
+ const js=jornadas(),last=js[js.length-1];
+ const uids=[...new Set([...Object.keys(T),...js.flatMap(j=>Object.keys(j.lineups||{}))])];
+ const rows=uids.map(u=>({u,name:T[u]?.name||"Equipo sin nombre",tot:js.reduce((s,j)=>s+linePts(j,u),0),l:last?linePts(last,u):0})).sort((a,b)=>b.tot-a.tot);
+ $("#tbody").innerHTML=rows.map((r,i)=>'<tr class="'+(r.u===uid?"me":"")+'"><td class="n">'+(i+1)+'</td><td><b>'+esc(r.name)+'</b></td><td data-uid="'+esc(r.u)+'" class="mut">…</td><td>'+(last?r.l:"–")+'</td><td class="n">'+r.tot+'</td></tr>').join("")||'<tr><td colspan="5" class="mut">Aún no hay equipos guardados.</td></tr>';
+ $("#tnote").textContent=last?"Jornadas cerradas: "+js.length+". Última: jornada "+last.n+".":"Todavía no se ha cerrado ninguna jornada.";
+ if(U&&uids.length){try{const ps=await U.profiles(uids);document.querySelectorAll("#tbody td[data-uid]").forEach(td=>td.textContent=(ps[td.dataset.uid]&&ps[td.dataset.uid].name)||"Alguien")}catch(e){}}
+}
+function renderAdmin(){
+ if(!admin)return;
+ if(document.activeElement!==$("#cname"))$("#cname").value=C.name||"";
+ if(document.activeElement!==$("#cbud"))$("#cbud").value=budget();
+ const n=Number(C.jornada)||1;
+ $("#jclose").textContent=closeArm?"Pulsa otra vez para cerrar la jornada "+n:"Cerrar jornada "+n;
+ const js=jornadas(),sel=$("#pj"),cur=sel.value;
+ sel.innerHTML=js.map(j=>'<option value="j'+j.n+'">Jornada '+j.n+'</option>').join("")||'<option value="">Ninguna cerrada</option>';
+ if(cur&&J[cur])sel.value=cur;else if(js.length)sel.value="j"+js[js.length-1].n;
+ renderPE();
+}
+function renderPE(){
+ const k=$("#pj").value,j=J[k];
+ if(!j){$("#plist").innerHTML='<li class="emp">Cierra una jornada para poder poner puntos.</li>';return}
+ if(pe.k!==k)pe={k,pts:{...(j.pts||{})}};
+ const s=slug($("#pq").value);
+ const ids=[...new Set(Object.values(j.lineups||{}).flat())].filter(i=>P[i]&&(!s||slug(P[i].name+" "+P[i].team).includes(s))).sort((a,b)=>POS.indexOf(P[a].pos)-POS.indexOf(P[b].pos)||P[a].name.localeCompare(P[b].name));
+ const focused=document.activeElement?.dataset?.pp;
+ if(focused&&ids.includes(focused))return;
+ $("#plist").innerHTML=ids.map(i=>'<li><span class="pos '+esc(P[i].pos)+'">'+esc(P[i].pos)+'</span><div><b>'+esc(P[i].name)+'</b><small>'+esc(P[i].team)+'</small></div><input type="number" step="1" inputmode="numeric" aria-label="Puntos de '+esc(P[i].name)+'" data-pp="'+esc(i)+'" value="'+esc(pe.pts[i]??"")+'" placeholder="'+esc(j.apts?.[i]??"")+'"></li>').join("")||'<li class="emp">Nadie tenía jugadores en esa jornada.</li>';
+}
+function renderAll(){
+ $("#lname").textContent=C.name||"Fantasy LaLiga";
+ $("#sub").textContent="LaLiga EA Sports y LaLiga Hypermotion · próxima jornada: "+(Number(C.jornada)||1)+" · presupuesto "+fmt(budget());
+ renderTeam();renderMarket();renderTable();renderAdmin();
+}
+
+$("#fteam").innerHTML+=TEAMS.map(t=>'<option value="'+esc(t[0])+'">'+esc(t[0])+(t[2]===2?" (2.ª)":"")+'</option>').join("");
+["fcomp","fteam","fpos","fsort"].forEach(id=>$("#"+id).onchange=renderMarket);
+$("#fq").oninput=renderMarket;
+$("#tname").oninput=e=>{if(!draft)return;draft.name=e.target.value;dirty=true;$("#tsave").disabled=false;$("#tstatus").textContent=teamMsg()};
+$("#pj").onchange=renderPE;$("#pq").oninput=renderPE;
+document.addEventListener("input",e=>{const i=e.target.dataset?.pp;if(i){const v=e.target.value.trim();if(v==="")delete pe.pts[i];else pe.pts[i]=Number(v)}});
+
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.add&&draft){const m=canAdd(b.dataset.add);if(m)return toast(m);draft.players.push(b.dataset.add);dirty=true;toast(P[b.dataset.add].name+" fichado");renderTeam();renderMarket()}
+ else if(b.dataset.rm&&draft){draft.players=draft.players.filter(i=>i!==b.dataset.rm);dirty=true;renderTeam();renderMarket()}
+ else if(b.dataset.pos){$("#fpos").value=b.dataset.pos;show("market");renderMarket()}
+ else if(b.dataset.del&&admin){const id=b.dataset.del;try{await db.doc("players/"+id).delete();toast("Jugador borrado")}catch(err){toast("No se pudo borrar")}}
+});
+
+$("#tsave").onclick=async()=>{
+ if(!db||!uid||!draft)return;
+ $("#tsave").disabled=true;
+ try{await db.doc("teams/"+uid).set({name:draft.name.trim().slice(0,40),players:draft.players.filter(i=>P[i])});dirty=false;toast("Equipo guardado");renderTeam()}
+ catch(err){$("#tsave").disabled=false;toast("No se pudo guardar. ¿Tienes permiso para participar en esta página?")}
+};
+$("#csave").onclick=async()=>{
+ const bud=Math.max(10,Number($("#cbud").value)||100);
+ try{await db.doc("config/main").set({...C,name:$("#cname").value.trim().slice(0,40),budget:bud,jornada:Number(C.jornada)||1});toast("Ajustes guardados")}catch(err){toast("No se pudieron guardar los ajustes")}
+};
+function findTeam(s){const k=slug(s);if(!k)return null;
+ return (TEAMS.find(t=>slug(t[0])===k)||TEAMS.find(t=>t[1].toLowerCase()===k)||TEAMS.filter(t=>slug(t[0]).includes(k)).sort((a,b)=>a[0].length-b[0].length)[0]||[])[0]||null}
+function normPos(s){const k=slug(s);return {por:"POR",pt:"POR",gk:"POR",portero:"POR",def:"DEF",df:"DEF",defensa:"DEF",med:"MED",mc:"MED",mid:"MED",centrocampista:"MED",del:"DEL",dc:"DEL",fw:"DEL",delantero:"DEL"}[k]||null}
+$("#impgo").onclick=async()=>{
+ const lines=$("#imp").value.split("\n").map(l=>l.trim()).filter(Boolean);
+ if(!lines.length)return toast("Pega al menos una línea");
+ $("#impgo").disabled=true;$("#imperr").textContent="";
+ let ok=0;const bad=[];
+ for(const line of lines){
+  const [name,tm,ps,pr]=line.split(/;|\t/).map(x=>x.trim());
+  const team=findTeam(tm),pos=normPos(ps),price=parseFloat(String(pr||"").replace(",","."));
+  if(!name||!team||!pos||!(price>0)){bad.push(line);continue}
+  try{await db.doc("players/"+slug(team+"-"+name)).set({name:name.slice(0,50),team,pos,price:Math.round(price*10)/10});ok++;$("#impst").textContent="Guardando… "+ok+" de "+lines.length}
+  catch(err){bad.push(line)}
+ }
+ $("#impst").textContent=ok+" jugadores cargados"+(bad.length?", "+bad.length+" líneas con error":"");
+ $("#imperr").textContent=bad.length?"Revisa estas líneas (equipo, posición o precio):\n"+bad.join("\n"):"";
+ if(!bad.length)$("#imp").value="";
+ $("#impgo").disabled=false;
+};
+$("#jclose").onclick=async()=>{
+ if(!closeArm){closeArm=true;renderAdmin();setTimeout(()=>{closeArm=false;renderAdmin()},5000);return}
+ closeArm=false;const n=Number(C.jornada)||1,lineups={};
+ for(const [u,t] of Object.entries(T))lineups[u]=(t.players||[]).filter(i=>P[i]);
+ $("#jclose").disabled=true;
+ try{await db.doc("points/j"+n).set({n,lineups,pts:J["j"+n]?.pts||{},closedAt:new Date().toISOString()});await db.doc("config/main").set({...C,budget:budget(),jornada:n+1});$("#jst").textContent="Jornada "+n+" cerrada. Ya puedes poner sus puntos.";$("#pj").value="j"+n}
+ catch(err){toast("No se pudo cerrar la jornada")}
+ $("#jclose").disabled=false;renderAdmin();
+};
+$("#psave").onclick=async()=>{
+ const k=$("#pj").value,j=J[k];if(!j)return;
+ $("#psave").disabled=true;
+ try{await db.doc("points/"+k).set({...j,pts:pe.pts});$("#pst").textContent="Puntos de la jornada "+j.n+" guardados."}
+ catch(err){toast("No se pudieron guardar los puntos")}
+ $("#psave").disabled=false;
+};
+
+(async()=>{
+ const timer=setTimeout(()=>{if(!loaded)$("#status").textContent="Está tardando en cargar. Revisa tu conexión y vuelve a abrir la página."},10000);
+ try{db=window.claude?await window.claude.use("db"):null;U=window.claude?await window.claude.use("user"):null}catch(e){}
+ if(!db){clearTimeout(timer);$("#status").textContent="Inicia sesión en Claude para jugar en esta liga.";return}
+ try{uid=U?await U.id():null;admin=U?!!((await U.canEdit())||(await U.isOwner())):false}catch(e){}
+ document.body.classList.toggle("admin",admin);
+ const done=()=>{loaded=true;clearTimeout(timer);$("#status").textContent=""};
+ const fail=()=>{$("#status").textContent="No se pudieron cargar los datos de la liga."};
+ let MP={},AP={};const merge=()=>{P={...MP,...AP}};
+ db.collection("players").onSnapshot(s=>{MP={};s.docs.forEach(d=>MP[d.id]=d.data());merge();done();renderAll()},fail);
+ db.collection("market").onSnapshot(s=>{AP={};s.docs.forEach(d=>{const m=d.data();for(const r of (m.players||[]))AP["af"+r[0]]={name:r[1],team:m.team,pos:r[2],price:r[3],spts:r[4]}});merge();done();renderAll()},fail);
+ db.collection("teams").onSnapshot(s=>{T={};s.docs.forEach(d=>T[d.id]=d.data());
+  if(uid&&!dirty&&(T[uid]||!s.metadata?.fromCache)){const m=T[uid];draft={name:m?.name||"",players:[...(m?.players||[])]}}
+  renderAll()},fail);
+ db.collection("points").onSnapshot(s=>{J={};s.docs.forEach(d=>J[d.id]=d.data());renderAll()},fail);
+ db.doc("config/main").onSnapshot(d=>{C=d.exists?{...d.data()}:{};renderAll()},fail);
+})();
+}
+</script>
+</body></html>
