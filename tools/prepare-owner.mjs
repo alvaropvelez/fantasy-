@@ -1,0 +1,23 @@
+// Solo prepara una copia local para revisar los datos públicos. Nunca publica.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { resolve, relative, dirname, isAbsolute, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const file=process.argv[2];
+if(!file)throw Error('Indica la ruta privada de Titular-Once.json');
+const rel=relative(root,resolve(file));
+if(!rel.startsWith('..'+sep)&&!isAbsolute(rel))throw Error('Guarda los datos fuera del repositorio.');
+const source=JSON.parse(readFileSync(file,'utf8'));
+const fields=['nombre','domicilio','municipio','codigoPostal','pais','nif','correo'];
+const owner=Object.fromEntries(fields.map(k=>[k,String(source[k]||'').trim()]));
+const missing=fields.filter(k=>!owner[k]);
+if(missing.length)throw Error('Falta completar '+missing.join(', '));
+if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(owner.correo)||!/^\d{5}$/.test(owner.codigoPostal))throw Error('Revisa el correo y el código postal.');
+if(!/^\d{8}[A-Z]$/.test(owner.nif)||'TRWAGMYFPDXBNJZSQVHLCKE'[Number(owner.nif.slice(0,8))%23]!==owner.nif[8])throw Error('Revisa el NIF del titular.');
+const html=readFileSync(resolve(root,'web/index.html'),'utf8');
+if(!html.includes('const LEGAL_OWNER=null;'))throw Error('No se encontró la plantilla de identificación.');
+const serialized=JSON.stringify(owner).replaceAll('<','\\u003c');
+const output=html.replace('const LEGAL_OWNER=null;',()=> 'const LEGAL_OWNER='+serialized+';');
+mkdirSync(resolve(root,'dist'),{recursive:true,mode:0o700});
+writeFileSync(resolve(root,'dist/index.html'),output,{mode:0o600,flag:'wx'});
+console.log('Revisión privada generada en dist. Contiene datos personales. No publicar sin revisar.');
