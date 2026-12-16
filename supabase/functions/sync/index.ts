@@ -1,10 +1,12 @@
+import { POSMAP, points, hasMatchData } from "./football.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Sincroniza LaLiga (140) y LaLiga Hypermotion (141) desde API-Football.
 // Orden: equipos -> calendario -> plantillas caducadas -> estadísticas de partidos terminados -> precios.
 const KEY = Deno.env.get("API_FOOTBALL_KEY") ?? "";
 const SEASON = Number(Deno.env.get("SEASON") ?? 2026);
-const MAX = Number(Deno.env.get("MAX_REQUESTS") ?? 90);
+const configured = Number(Deno.env.get("MAX_REQUESTS") ?? 90);
+const MAX = Number.isSafeInteger(configured) && configured >= 0 ? configured : 90;
 const LEAGUES = [140, 141];
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -18,49 +20,34 @@ function localName(league: number, api: string) {
   for (const [name, keys] of NAMES[league] ?? []) if (keys.some(k => k.includes("-") ? s.includes(k) : words.includes(k))) return name;
   return api;
 }
-const POSMAP: Record<string, string> = { Goalkeeper: "POR", Defender: "DEF", Midfielder: "MED", Attacker: "DEL", G: "POR", D: "DEF", M: "MED", F: "DEL" };
-
-let used = 0;
 class Budget extends Error {}
-async function af(path: string, params: Record<string, string | number>) {
-  if (used >= MAX) throw new Budget("budget");
-  used++;
-  const u = new URL("https://v3.football.api-sports.io/" + path);
-  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, String(v));
-  const r = await fetch(u, { headers: { "x-apisports-key": KEY } });
-  const j = await r.json();
-  const errs = j.errors && (Array.isArray(j.errors) ? j.errors : Object.values(j.errors));
-  if (!r.ok || (errs && errs.length)) throw new Error("API-Football: " + JSON.stringify(j.errors ?? r.status));
-  return j;
-}
-
-// Tabla de puntos
-const GOAL: Record<string, number> = { POR: 10, DEF: 6, MED: 5, DEL: 4 };
-const ASSIST: Record<string, number> = { POR: 8, DEF: 5, MED: 3, DEL: 3 };
-const CLEAN: Record<string, number> = { POR: 6, DEF: 4, MED: 2, DEL: 1 };
-function points(pos: string, s: any, against: number) {
-  const m = s.minutes ?? 0;
-  if (m <= 0) return 0;
-  let p = m >= 60 ? 2 : 1;
-  p += (s.goals ?? 0) * GOAL[pos];
-  p += (s.assists ?? 0) * ASSIST[pos];
-  if (m >= 60 && against === 0) p += CLEAN[pos];
-  if (pos === "POR" || pos === "DEF") p -= Math.floor(against / 2);
-  if (pos === "POR") p += Math.floor((s.saves ?? 0) / 3);
-  p += 5 * (s.pen_saved ?? 0) - 2 * (s.pen_missed ?? 0) - (s.yellow ?? 0) - 3 * (s.red ?? 0);
-  return p;
-}
 
 const check = (r: { error: any }) => { if (r.error) throw new Error("DB: " + r.error.message); return r; };
 
-Deno.serve(async () => {
+Deno.serve(async (request) => {
+  if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+  // Un mismo worker puede atender varias ejecuciones, incluso simultáneas.
+  let used = 0;
+  async function af(path: string, params: Record<string, string | number>) {
+    if (used >= MAX) throw new Budget("budget");
+    used++;
+    const u = new URL("https://v3.football.api-sports.io/" + path);
+    for (const [k, v] of Object.entries(params)) u.searchParams.set(k, String(v));
+    const r = await fetch(u, { headers: { "x-apisports-key": KEY } });
+    const j = await r.json();
+    const errs = j.errors && (Array.isArray(j.errors) ? j.errors : Object.values(j.errors));
+    if (!r.ok || (errs && errs.length)) throw new Error("API-Football: " + JSON.stringify(j.errors ?? r.status));
+    return j;
+  }
+
   const out: Record<string, unknown> = { season: SEASON };
   try {
     if (!KEY) throw new Error("Falta el secreto API_FOOTBALL_KEY");
     // 1. Equipos (si faltan o cada 7 días)
-    const { data: teams } = check(await sb.from("teams").select("id,league,updated_at,squad_at")) as any;
+    const { data: teams } = check(await sb.from("teams").select("id,league,updated_at")) as any;
     const weekAgo = Date.now() - 7 * 864e5;
-    if (!teams.length || teams.some((t: any) => new Date(t.updated_at).getTime() < weekAgo)) {
+    if (LEAGUES.some(lg => !teams.some((t: any) => t.league === lg)) ||
+        teams.some((t: any) => new Date(t.updated_at).getTime() < weekAgo)) {
       for (const lg of LEAGUES) {
         const j = await af("teams", { league: lg, season: SEASON });
         const rows = j.response.map((x: any) => ({ id: x.team.id, api_name: x.team.name, name: localName(lg, x.team.name), league: lg, updated_at: new Date().toISOString() }));
@@ -88,19 +75,46 @@ Deno.serve(async () => {
       if (rows.length) {
         check(await sb.from("players").upsert(rows, { ignoreDuplicates: false }));
         check(await sb.from("players").update({ active: false }).eq("team_id", t.id).not("id", "in", `(${rows.map((r: any) => r.id).join(",")})`));
+      } else {
+        continue; // Reintentar una plantilla vacía en la siguiente sincronización.
       }
       check(await sb.from("teams").update({ squad_at: new Date().toISOString() }).eq("id", t.id));
       squads++;
     }
     out.squads = squads;
-    // 4. Estadísticas de partidos terminados sin procesar (los más antiguos primero)
-    const { data: done } = check(await sb.from("fixtures").select("id,kickoff,home_id,away_id,home_goals,away_goals").eq("processed", false).in("status", ["FT", "AET", "PEN"]).order("kickoff").limit(Math.max(0, MAX - used))) as any;
-    const { data: known } = check(await sb.from("players").select("id,pos")) as any;
-    const posOf = new Map<number, string>(known.map((p: any) => [p.id, p.pos]));
+    // 4. Priorizar la jornada reciente. Los partidos sin datos del último intento
+    // pasan al final de la cola para que no consuman siempre el mismo cupo.
+    const room = MAX - used;
+    const previous = await sb.from("sync_log").select("summary").order("ran_at", { ascending: false }).limit(1);
+    check(previous);
+    const retry = new Set<number>(previous.data?.[0]?.summary?.pending_stats ?? []);
+    const fixtures = await sb.from("fixtures")
+      .select("id,kickoff,home_id,away_id,home_goals,away_goals")
+      .eq("processed", false).in("status", ["FT", "AET", "PEN"])
+      .order("kickoff", { ascending: false }).order("id").limit(room + retry.size);
+    check(fixtures);
+    const done = (fixtures.data ?? [])
+      .sort((a, b) => Number(retry.has(a.id)) - Number(retry.has(b.id)))
+      .slice(0, room);
+    const posOf = new Map<number, string>();
+    // Con dos divisiones se supera fácilmente el límite de una página de PostgREST.
+    let offset = 0;
+    while (done.length > 0) {
+      const result = await sb.from("players").select("id,pos").order("id").range(offset, offset + 499);
+      check(result);
+      const page = result.data ?? [];
+      if (!page.length) break;
+      for (const p of page) posOf.set(p.id, p.pos);
+      offset += page.length;
+    }
+    const pending: number[] = [];
     let matches = 0;
     for (const f of done) {
-      let j;
-      try { j = await af("fixtures/players", { fixture: f.id }); } catch (e) { if (e instanceof Budget) break; throw e; }
+      const j = await af("fixtures/players", { fixture: f.id });
+      if (f.home_goals == null || f.away_goals == null || !hasMatchData(j.response, f.home_id, f.away_id)) {
+        pending.push(f.id);
+        continue;
+      }
       const rows: any[] = [];
       for (const side of j.response) {
         const against = side.team.id === f.home_id ? (f.away_goals ?? 0) : (f.home_goals ?? 0);
@@ -116,14 +130,15 @@ Deno.serve(async () => {
       matches++;
     }
     out.matches = matches;
+    out.pending_stats = pending;
     // 5. Precios según rendimiento
     check(await sb.rpc("recompute_prices"));
     out.ok = true;
   } catch (e) {
-    out.ok = e instanceof Budget;
-    out.error = e instanceof Budget ? "Límite de peticiones del día alcanzado; seguirá en la próxima ejecución" : String((e as Error).message ?? e);
+    out.ok = false;
+    out.error = e instanceof Budget ? "Límite de peticiones de esta ejecución alcanzado" : String((e as Error).message ?? e);
   }
   out.requests = used;
   await sb.from("sync_log").insert({ requests: used, summary: out });
-  return new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(out), { status: out.ok ? 200 : 502, headers: { "Content-Type": "application/json" } });
 });
