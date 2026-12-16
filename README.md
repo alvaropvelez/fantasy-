@@ -1,6 +1,6 @@
 # Once Fantasy
 
-Liga privada de fútbol con jugadores de Primera y Segunda para la temporada 2026/27. El nombre de cada liga y su presupuesto se configuran en Administración.
+Liga privada de fútbol con jugadores de Primera y Segunda para la temporada 2026/27. Cada mánager empieza con 18 futbolistas gratis y 150 M adicionales para fichar.
 
 ## Probar la aplicación
 
@@ -14,23 +14,38 @@ En [localhost](http://localhost:8080/) aparece **Demo local** con datos de ejemp
 
 En el artifact de Claude, el mismo HTML lee las colecciones compartidas con `claude.use("db")` y la identidad con `claude.use("user")`. Si la conexión con Claude falla, se muestra el error. Publicar el HTML como sitio estático por sí solo sirve la demo.
 
-## Jugar
+## Plantilla y mercado
 
-- **Mi equipo.** Elige formación y toca un hueco. También puedes pulsar **Completar once** para recibir una propuesta que respeta tus elecciones. Es una sugerencia basada en precio y puntos de temporada. Puede no encontrar una combinación en un mercado reducido.
-- **Mercado.** Ambas divisiones comparten mercado. Busca sin tildes, ordena por puntos, coste o rendimiento por millón, filtra las opciones viables y marca favoritos. La variación de precio compara el valor actual con el último día distinto observado en este dispositivo, según la fecha de Madrid. Si no hay dos días de datos, la variación queda vacía.
-- **Cambios.** En la ficha de un titular, pulsa **Sustituir**. Puedes revisar el saldo y cancelar sin perder al jugador. La diferencia de puntos de temporada es informativa. Los fichajes no dan puntos retroactivos.
-- **Guardar once.** Solo el último once confirmado participa en el cierre. Los borradores y favoritos son locales, dependen del almacenamiento disponible y no se sincronizan entre dispositivos. Si se detecta otro once guardado durante la edición, se pide elegir versión.
-- **Clasificación y jornadas.** Hay clasificación general y por jornada. Abre un equipo para consultar sus jugadores al cierre. Un cero es una puntuación registrada. Una raya indica que falta el dato. Las correcciones manuales tienen prioridad sobre la importación, incluso si valen cero. Elimina la corrección para recuperar la cifra importada.
+- **Reparto inicial.** Al abrir la liga se asignan 18 jugadores distintos y 150 M de saldo. No se descuenta el valor de los 18. El reparto intenta cubrir dos porteros, seis defensas, seis medios y cuatro delanteros. Se necesita un mercado con al menos 18 jugadores y un once válido. La selección es reproducible para un usuario y un catálogo dados. Guarda el equipo para confirmar el reparto. Si ya tenías un once válido de la versión anterior, se conserva y se completa tu plantilla.
+- **Once titular.** Elige una de las siete formaciones con un portero, 3–5 defensas, 3–5 medios, 1–3 delanteros y máximo 3 titulares por club. Completar once utiliza a tus propios jugadores.
+- **Banquillo.** Puedes elegir de cero a cuatro suplentes en cualquier combinación de posiciones. Sus puntos se suman a los del once, aunque todos tus titulares hayan jugado. No sustituyen a los titulares. Las demás reservas no puntúan.
+- **Mercado.** Selecciona el destino del fichaje. Los movimientos de jugadores que ya son tuyos son gratis. Un fichaje amplía la plantilla y descuenta el precio del saldo. Puedes vender una reserva a su valor actual. Los precios nuevos no cambian tu saldo y no se reparten jugadores de nuevo al vender. Un futbolista puede pertenecer a varios mánager.
+- **Guardar equipo.** El último equipo confirmado participa en el cierre. Los borradores y favoritos son locales si el dispositivo permite guardarlos. Las variaciones de valor se comparan con el último día distinto observado en el dispositivo, según la fecha de Madrid.
 
-## Reglas y cierre
+## Cierre y puntos por jornada
 
-Se eligen 11 futbolistas, con 1 portero, 3–5 defensas, 3–5 medios, 1–3 delanteros y máximo 3 jugadores por club. Las compras son directas y un mismo jugador puede estar en varios equipos. Se mantiene el presupuesto inicial de 100 M y se admite saldo cero.
+El administrador cierra cada jornada antes del primer partido que deba puntuar. El cierre congela el once, el banquillo y las posiciones. La vista previa muestra los equipos excluidos. Si el once o el banquillo no cumplen las reglas, el equipo no puntúa y se registra el motivo. Las jornadas anteriores sin banquillo conservan sus totales.
 
-El administrador cierra cada jornada manualmente antes del primer partido que deba puntuar. La vista previa muestra los equipos excluidos. El cierre vuelve a comprobar posiciones, duplicados, bajas, límite por club y presupuesto **a los precios del cierre**. El once inválido queda vacío y se conserva la razón. Revisa el saldo si han cambiado los precios. Esta validación no modifica las jornadas históricas.
+Los puntos cuentan desde el cierre, incluido, hasta el siguiente cierre, excluido. Si se interrumpe el avance después de congelar las alineaciones, **Reanudar cierre** avanza sin recrearlas. Conviene que cierre una sola persona a la vez. Las escrituras de `points` y `config` son independientes.
 
-Los puntos cuentan desde el cierre, incluido, hasta el siguiente cierre, excluido. Si se interrumpe el avance de jornada después de congelar los onces, **Reanudar cierre** avanza sin volver a crear la foto. Conviene que cierre una sola persona a la vez. Las escrituras de `points` y `config` son independientes y no forman una transacción.
+En **Jornadas** se puede ver el desglose de cada equipo. Un cero es una puntuación confirmada y una raya indica que falta información. En el once, las correcciones manuales tienen prioridad sobre la importación, incluso si valen cero. Elimina la corrección para recuperar la cifra importada.
 
-## Tabla de puntos
+### Banquillo
+
+Se puntúa cada partido por separado. El titular real y el suplente que no participa suman cero. Solo quien entra desde el banquillo real suma los siguientes puntos. No se añaden otras bonificaciones ni penalizaciones del once.
+
+| Acción | Portero | Defensa | Medio | Delantero |
+| --- | ---: | ---: | ---: | ---: |
+| Entrar al campo | 2 | 2 | 2 | 2 |
+| Cada gol | 10 | 8 | 7 | 6 |
+| Cada asistencia | 8 | 6 | 5 | 4 |
+| No encajar durante su participación y jugar más de 20 minutos | 5 | 4 | 2 | 1 |
+
+Una entrada en el descuento acreditada por el acta suma 2 aunque la estadística redondee a cero minutos. El bonus solo se activa desde el minuto 21 jugado. Un gol anterior a la entrada o posterior a la salida o expulsión no anula el bonus. Si coinciden minuto y añadido se utiliza el orden de los eventos. Con un acta insuficiente no se concede el bonus sin confirmar. Un defensa con 25 minutos, una asistencia y sin goles en contra durante su participación suma 12 puntos.
+
+La sincronización usa el detalle del partido de API-Football para contrastar once, suplentes, estadísticas, goles y cambios. Cada mánager puntúa según la posición guardada al cierre. Un mismo futbolista puede puntuar con reglas distintas según esté en el once o en el banquillo de cada equipo. Si no hay acta automática, Administración permite registrar la participación de un partido manualmente. El acta automática confirmada tiene prioridad.
+
+### Once titular
 
 | | Portero | Defensa | Medio | Delantero |
 |---|---|---|---|---|
@@ -45,17 +60,23 @@ Los puntos cuentan desde el cierre, incluido, hasta el siguiente cierre, excluid
 
 ## Integración con Claude y Supabase
 
-[La función de sincronización](supabase/functions/sync/index.ts) consulta API-Football para las ligas 140 y 141. [Las reglas de puntuación](supabase/functions/sync/football.ts) se despliegan con esa función. El cron del repositorio se ejecuta a las 04:17 UTC. La tarea de Claude prevista para las 06:35 en Madrid es externa al repositorio. La web no llama a la API de fútbol. Las estadísticas se actualizan por lotes y pueden llegar con retraso.
+[La función de sincronización](supabase/functions/sync/index.ts) consulta API-Football para las ligas 140 y 141. [El cálculo del once y la detección de cambios](supabase/functions/sync/football.ts) se despliegan con esa función. El cron del repositorio se ejecuta a las 04:17 UTC. La tarea de Claude prevista para las 06:35 en Madrid es externa al repositorio. La web no llama a la API de fútbol. Las estadísticas se actualizan por lotes y pueden llegar con retraso.
 
 | Documento en Claude | Contrato |
 | --- | --- |
 | `market/{doc_id}` | Copiar el objeto de `market_export()` con `team`, `league` y filas `[id,nombre,pos,precio,puntos]`. La web antepone `af` al identificador de cada jugador. |
 | `players/{id}` | Altas manuales con `name`, `team`, `pos` y `price`. |
-| `teams/{uid}` | `name`, `players` y `form` opcional. Se admiten los onces existentes sin `form`. |
-| `points/j{n}` | `n`, `closedAt`, `lineups`, `pts` manual y `apts` automático. Los nuevos cierres incluyen `cards` para el histórico y `excluded` para explicar bajas. |
-| `config/main` | `name`, `budget` y `jornada`. |
+| `teams/{uid}` | `name`, `players` (once), `bench`, `reserves`, `form` y `cash10` (saldo en décimas de millón, inicialmente 1500). El saldo identifica que ya se repartió la plantilla. |
+| `points/j{n}` | `n`, `closedAt`, `lineups`, `benches`, `cards`, `excluded`, `pts` y `benchManual` manuales, `apts` y `benchStats` automáticos. |
+| `config/main` | `name`, `budget` (150 para nuevos repartos) y `jornada`. Los saldos individuales están en los equipos. |
 
-**Al actualizar puntos desde Claude**, consultar `jornada_points(closedAt, siguienteClosedAt)` con el siguiente cierre a `null` si todavía no existe. Actualizar solo `apts` sobre el documento vigente. Conservar los demás campos, incluidas las correcciones y las alineaciones. Revisar también jornadas anteriores cuando aparezcan estadísticas atrasadas. Evitar coincidir con una corrección manual o un cierre. Los permisos reales de escritura deben configurarse en el entorno que aloja los documentos. Los controles de la interfaz por sí solos no autorizan escrituras.
+### Actualización de una instalación existente
+
+1. Aplicar [la migración de participación](supabase/migrations/20261216203310_bench_appearances.sql) antes de desplegar la carpeta completa de `sync`. Se añaden los campos opcionales `appearance` y `bench_clean`. No se deduce el rol de partidos antiguos a partir de sus minutos.
+2. Actualizar el artifact con el HTML completo. Mantener las cinco colecciones. El reparto de los mánager existentes se completa al abrir y confirmar su plantilla. No reiniciar sus documentos al importar estadísticas.
+3. En la tarea externa de Claude, sustituir la llamada anterior por `public.jornada_export(closedAt, siguienteClosedAt)`. Usar `null` como segundo argumento para el último cierre. El resultado contiene el mismo mapa `apts` que `jornada_points`, más `benchStats` con un array por jugador. Cada entrada tiene `fixture`, `role` (`starter`, `sub`, `unused` o nulo), `minutes`, `goals`, `assists` y `clean` (booleano o nulo).
+4. Actualizar **solo** `apts` y `benchStats` en la versión vigente de `points/j{n}`. Conservar los dos mapas manuales y las alineaciones congeladas. Se puede reducir `benchStats` a los identificadores de `benches` de esa jornada. No sumar puntos de suplente al mapa `apts`. La interfaz calcula el resultado con ambos mapas en función de cada alineación.
+5. Revisar también jornadas anteriores al llegar estadísticas atrasadas y evitar coincidencias con una corrección manual o un cierre. Configurar los permisos efectivos de escritura en el entorno de los documentos.
 
 En Supabase, `sync_log.summary.pending_stats` enumera los partidos incompletos detectados en esa ejecución. Se dejan pendientes para otro intento. El límite `MAX_REQUESTS` se aplica por ejecución, no en conjunto a todas las llamadas de un día. Los partidos que una versión anterior marcó como procesados no se reprocesan automáticamente.
 
@@ -74,4 +95,6 @@ Con Node.js 24, sin instalar dependencias ni usar credenciales, ejecuta desde la
 node --test tests/*.test.mjs
 ```
 
-Las pruebas ejecutan las reglas, el código del HTML y el manejador de sincronización con sustitutos en memoria de la interfaz, Claude, PostgREST y API-Football. Para revisar la integración real, comprueba los permisos con dos cuentas de prueba, publica un once, modifica un borrador, cierra una jornada de prueba e importa `apts`. Verifica que el cierre conserva el once guardado y que al borrar un cero manual reaparece el valor automático.
+Las pruebas ejecutan las reglas, el código del HTML y el manejador de sincronización con sustitutos en memoria de la interfaz, Claude, PostgREST y API-Football. Para revisar la integración real, comprueba los permisos con dos cuentas de prueba, publica un once, modifica un borrador, cierra una jornada de prueba e importa `apts` y `benchStats`. Verifica que el cierre conserva los suplentes y que un titular real colocado en el banquillo suma cero.
+
+[La prueba SQL](tests/bench.sql) se ejecuta en una base de pruebas con las migraciones aplicadas. Comprueba los límites de la jornada, los partidos dobles y los permisos del exportador dentro de una transacción que revierte los datos de prueba.

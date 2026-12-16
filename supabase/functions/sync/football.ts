@@ -32,3 +32,78 @@ export function hasMatchData(sides: Side[], home: number, away: number) {
       && list.some(p => (p.statistics?.[0]?.games?.minutes ?? 0) > 0);
   });
 }
+
+type PlayerRef = { player?: { id?: number | null } };
+type Lineup = {
+  team?: { id?: number };
+  startXI?: PlayerRef[];
+  substitutes?: PlayerRef[];
+};
+type Event = PlayerRef & {
+  team?: { id?: number };
+  type?: string;
+  detail?: string;
+  comments?: string | null;
+  time?: { elapsed?: number | null; extra?: number | null };
+  assist?: { id?: number | null };
+};
+type Games = { minutes?: number | null; substitute?: boolean | null };
+type Role = "starter" | "sub" | "unused" | null;
+
+// Se consulta el acta una sola vez por equipo. La participación en un cambio
+// también acredita una entrada en el descuento con cero minutos redondeados.
+export function matchRoles(team: number, lineups: Lineup[] = [], events: Event[] = []) {
+  const lineup = lineups?.find(l => l.team?.id === team);
+  const starters = new Set(lineup?.startXI?.map(x => x.player?.id));
+  const subs = new Set(lineup?.substitutes?.map(x => x.player?.id));
+  const changed = new Set((events ?? [])
+    .filter(e => e.team?.id === team && e.type?.toLowerCase() === "subst")
+    .flatMap(e => [e.player?.id, e.assist?.id]));
+
+  return (id: number, games?: Games): Role => {
+    if (!Number.isInteger(id)) return null;
+    // Un titular sustituido también aparece en el evento. Nunca premiar su salida.
+    if (starters.has(id) || games?.substitute === false) return "starter";
+    if (!subs.has(id) && games?.substitute !== true) return null;
+    return changed.has(id) || (games?.minutes ?? 0) > 0 ? "sub" : "unused";
+  };
+}
+
+// El marcador por sí solo no dice qué suplente presenció el gol. Ordenar por
+// minuto y añadido, conservando el orden del acta en eventos simultáneos.
+export function cleanWindows(team: number, opponent: number, against: number | null, events: Event[] = []) {
+  const relevant = (events ?? []).filter(e => {
+    const type = e.type?.toLowerCase();
+    if (e.team?.id === team) {
+      return type === "subst" || (type === "card" && /red|second yellow/i.test(e.detail ?? ""));
+    }
+    return e.team?.id === opponent && type === "goal"
+      && !/missed|cancelled|disallowed|shootout/i.test([e.detail, e.comments].join(" "));
+  });
+  const timed = relevant.every(e => Number.isInteger(e.time?.elapsed));
+  relevant.sort((a,b) => (a.time?.elapsed ?? 0) - (b.time?.elapsed ?? 0)
+    || (a.time?.extra ?? 0) - (b.time?.extra ?? 0));
+  const goals = relevant.flatMap((e,i) => e.team?.id === opponent ? [i] : []);
+
+  return (id: number): boolean | null => {
+    if (against === 0) return true;
+    if (!timed || against === null || goals.length !== against) return null;
+    // Para un suplente confirmado, el primer cambio es su entrada y un segundo
+    // cambio o una expulsión marcan el fin de su participación.
+    let start = -1;
+    let end = relevant.length;
+    for (const [i,e] of relevant.entries()) {
+      if (e.team?.id !== team) continue;
+      const sub = e.type?.toLowerCase() === "subst";
+      if (e.player?.id !== id && !(sub && e.assist?.id === id)) continue;
+      if (start === -1) {
+        if (sub) start = i;
+      } else {
+        end = i;
+        break;
+      }
+    }
+    if (start < 0) return null;
+    return !goals.some(i => start < i && i < end);
+  };
+}

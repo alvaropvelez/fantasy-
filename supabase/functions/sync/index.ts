@@ -1,4 +1,4 @@
-import { POSMAP, points, hasMatchData } from "./football.ts";
+import { POSMAP, points, hasMatchData, matchRoles, cleanWindows } from "./football.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Sincroniza LaLiga (140) y LaLiga Hypermotion (141) desde API-Football.
@@ -110,19 +110,29 @@ Deno.serve(async (request) => {
     const pending: number[] = [];
     let matches = 0;
     for (const f of done) {
-      const j = await af("fixtures/players", { fixture: f.id });
-      if (f.home_goals == null || f.away_goals == null || !hasMatchData(j.response, f.home_id, f.away_id)) {
+      // Los jugadores, los cambios y el once real llegan en una sola petición.
+      const j = await af("fixtures", { id: f.id });
+      const match = j.response?.find((x: any) => x.fixture?.id === f.id);
+      if (f.home_goals == null || f.away_goals == null || !hasMatchData(match?.players, f.home_id, f.away_id)) {
         pending.push(f.id);
         continue;
       }
       const rows: any[] = [];
-      for (const side of j.response) {
+      for (const side of match.players) {
+        const role = matchRoles(side.team.id, match.lineups, match.events);
         const against = side.team.id === f.home_id ? (f.away_goals ?? 0) : (f.home_goals ?? 0);
+        const home = side.team.id === f.home_id;
+        const beforeShootout = match.fixture.status?.short === "PEN"
+          ? (home ? match.score?.extratime?.away : match.score?.extratime?.home) ?? null
+          : against;
+        const clean = cleanWindows(side.team.id, home ? f.away_id : f.home_id, beforeShootout, match.events);
         for (const pl of side.players) {
           const st = pl.statistics?.[0] ?? {};
           const pos = posOf.get(pl.player.id) ?? POSMAP[st.games?.position] ?? "MED";
           const s = { minutes: st.games?.minutes ?? 0, goals: st.goals?.total ?? 0, assists: st.goals?.assists ?? 0, conceded: st.goals?.conceded ?? 0, saves: st.goals?.saves ?? 0, yellow: st.cards?.yellow ?? 0, red: st.cards?.red ?? 0, pen_saved: st.penalty?.saved ?? 0, pen_missed: st.penalty?.missed ?? 0 };
-          rows.push({ fixture_id: f.id, player_id: pl.player.id, team_id: side.team.id, kickoff: f.kickoff, pos, ...s, rating: st.games?.rating ? Number(st.games.rating) : null, points: points(pos, s, against) });
+          const appearance = role(pl.player.id, st.games);
+          const bench_clean = appearance === "sub" ? clean(pl.player.id) : null;
+          rows.push({ appearance, bench_clean, fixture_id: f.id, player_id: pl.player.id, team_id: side.team.id, kickoff: f.kickoff, pos, ...s, minutes: st.games?.minutes ?? null, rating: st.games?.rating ? Number(st.games.rating) : null, points: points(pos, s, against) });
         }
       }
       if (rows.length) check(await sb.from("player_stats").upsert(rows));
