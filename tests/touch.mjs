@@ -13,6 +13,30 @@ try {
  const act=k=>tap('[data-action="'+k+'"]:visible');
  const confirm=()=>act('confirm'),close=()=>act('dismiss'),nav=k=>tap('nav [data-go="'+k+'"]');
  assert.equal(await loc('.match').count(),10);
+ await act('wrap');
+ for(let i=0;i<10;i++){
+  await loc('#wrapSelect').selectOption(String(i));
+  assert.equal(await p.evaluate(()=>document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth),true);
+ }
+ const [download]=await Promise.all([p.waitForEvent('download'),act('wrapCard')]);
+ assert.match(download.suggestedFilename(),/^Once-Wrap-.*\.png$/);
+ assert.equal(await download.failure(),null);
+ await close();
+ await act('knockout');
+ assert.match(await loc('#content').innerText(),/CAMPEÓN/);
+ assert.equal(await loc('.cupMatch').count(),7);
+ await close();
+ await nav('team');
+ for(const form of ['640','631','622']){
+  await loc('#formation').selectOption(form);
+  await confirm();await act('suggest');await confirm();
+  assert.equal(await loc('#formation').inputValue(),form);
+  assert.equal(await loc('#pitch [data-player]').count(),11);
+  await act('save');await p.reload();await nav('team');
+  assert.equal(await loc('#formation').inputValue(),form);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ }
+ await nav('home');
  for (const kind of ['best','worst','up','down']){
   await tap('[data-kind="'+kind+'"]');
   assert.equal(await loc('dialog [data-player]').count(),11);

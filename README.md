@@ -24,10 +24,29 @@ El inicio muestra los próximos partidos ordenados en hora de Madrid, los mejore
 
 La **Copa de tramos** reinicia su clasificación cada cinco jornadas y conserva la general. El último tramo se adapta a la duración de la competición. La clasificación mundial de la demo es una vista de ejemplo. La vista SQL agrupa por temporada y cuenta una sola vez a cada persona con su mejor equipo.
 
+### Copa del Rey Fantasy
+
+Desde **Inicio** o **Liga**, una copa propia enfrenta a los participantes a partido único. Usa los puntos de las jornadas ordinarias de liga, incluidos los suplentes que cumplan las reglas y el técnico. No modifica la clasificación general. La Copa de tramos sigue siendo independiente.
+
+Con al menos dos participantes, el administrador fija la jornada inicial y confirma el sorteo una vez. Por defecto la final se programa en la última jornada. Cada ronda ocupa una jornada. Hay pases directos por sorteo cuando se necesitan para completar el cuadro. Los nuevos participantes no cambian unos cruces ya sorteados. El ejemplo de cinco equipos incluye una copa simulada disputada entre las jornadas 1 y 3.
+
+Un equipo válido pasa ante un rival con once inválido. A igualdad de puntos, decide el banquillo, después la mejor aportación individual de un jugador y, por último, la posición original del sorteo. Si ambos están excluidos, se usa el orden del sorteo. Una eliminatoria con datos pendientes queda abierta. Las correcciones de actas recalculan también las rondas dependientes.
+
+### Wrap de temporada
+
+Abre **Inicio → Wrap de temporada** o **Liga → Wrap**. Hay diez clasificaciones con empates compartidos y una tarjeta PNG descargable con los ganadores. El resumen se actualiza con los cierres y las operaciones del curso. No se envía la tarjeta automáticamente. Antes de compartirla revisa los nombres de equipo que aparecen.
+
+- Clausulazos pagados y recibidos, mayor gasto y fichaje más caro.
+- Puntos por millón invertido en compras y cláusulas. Solo cuentan aportaciones del jugador durante su etapa con el comprador. Se incluyen sus puntos de banquillo si corresponde. Al volver a comprar al mismo jugador se empieza otra etapa. El gasto en fichajes sin puntos también cuenta.
+- Beneficio acumulado de reventas cerradas y rentabilidad porcentual sobre el coste de esos jugadores. Si compras por 5 M y vendes por 8 M, sumas 3 M y obtienes un 60 %. No se cuentan ventas de jugadores de reparto, cambios de cotización sin venta ni gastos de protección.
+- Mejor banquillo, récord de puntos en una jornada y jugador más decisivo por equipo.
+
+Los ejemplos de transferencias solo afectan a rivales ficticios de la liga de muestra. En una liga sin operaciones los premios económicos quedan pendientes. Los onces ya cerrados conservan su puntuación si se retira una formación. Para guardar un equipo antiguo de dos defensas hay que elegir un sistema vigente.
+
 ## Plantilla y mercado
 
 - **Reparto inicial.** Al abrir la liga se asignan 18 jugadores distintos y 150 M de saldo. No se descuenta el valor de los 18. El reparto intenta cubrir dos porteros, seis defensas, seis medios y cuatro delanteros. Se necesita un mercado con al menos 18 jugadores y un once válido. La selección es reproducible para un usuario y un catálogo dados. Guarda el equipo para confirmar el reparto. Si ya tenías un once válido de la versión anterior, se conserva y se completa tu plantilla.
-- **Once titular.** Plantilla de hasta 25 jugadores. Un portero y máximo 3 titulares por club. Formaciones 5-4-1, 5-3-2, 5-2-3, 4-6-0, 4-5-1, 4-4-2, 4-3-3, 4-2-4, 3-6-1, 3-5-2, 3-4-3, 3-3-4, 2-5-3, 2-6-2 y 2-4-4. Completar once utiliza a tus propios jugadores.
+- **Once titular.** Plantilla de hasta 25 jugadores. Un portero y máximo 3 titulares por club. Formaciones 5-4-1, 5-3-2, 5-2-3, 4-6-0, 4-5-1, 4-4-2, 4-3-3, 4-2-4, 3-6-1, 3-5-2, 3-4-3, 3-3-4, 6-4-0, 6-3-1 y 6-2-2. Completar once utiliza a tus propios jugadores.
 - **Banquillo.** Puedes elegir de cero a cuatro suplentes en cualquier combinación de posiciones. Sus puntos se suman a los del once, aunque todos tus titulares hayan jugado. No sustituyen a los titulares. Las demás reservas no puntúan.
 - **Mercado.** Selecciona el destino del fichaje. Los movimientos de jugadores que ya son tuyos son gratis. Un fichaje amplía la plantilla y descuenta el precio del saldo. Puedes vender una reserva a su valor actual. Los precios nuevos no cambian tu saldo y no se reparten jugadores de nuevo al vender. La demo nueva y el modelo SQL aplican propiedad exclusiva por liga. Las partidas antiguas de documentos pueden tener jugadores compartidos y necesitan migración.
 - **Rotación.** 15 ofertas sin repetir las del día anterior siempre que haya jugadores libres suficientes. Se priorizan tres nuevos con al menos diez puntos la jornada anterior. Si faltan, se completa con los disponibles. Se puede consultar el catálogo completo.

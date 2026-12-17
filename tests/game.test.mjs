@@ -43,7 +43,7 @@ function setup({storage = new Map(), claude} = {}) {
   };
   runInNewContext(script.replace(/start\(\);\s*}\s*$/, `
     globalThis.app = {
-      element: $, actions, choose: deal, navigate, edit, save, sample, formations, slots,
+      cupDraw,knockoutResult,knockout,seasonReview,standingsFor,wrapStats,awardSummary,wrapPage,resultPending,element: $, actions, choose: deal, navigate, edit, save, sample, formations, slots,
       snapshot, problem, ranking, linePts, cash, render, openMarket, changeForm,
       benchGame, benchResult, benchPts, roster, initialSquad, nextSquad, move, putOnBench, squadProblem,
       exampleGame, tickEconomy, chooseOffers, award, coachScore, chart, upcoming, dayMadrid, shiftDay, executeOp, clause10, savedRole, availableOffers, playerDetail, transaction, parts, priceAt, optimal:optimum, toggleFavorite, change, updateQuotes, restore, dirty, bestForm, possible, inspect,
@@ -95,7 +95,12 @@ test('quince formaciones completas y ningún once fuera de los límites', () => 
     assert.match(problem(ids.slice(1)),/Falta/);
   }
   assert.match(problem([...make('POR',2),...make('DEF',3),...make('MED',3),...make('DEL',3)]),/posiciones/);
-  assert.match(problem([...make('POR',1),...make('DEF',6)],false),/posiciones/);
+  assert.match(problem([...make('POR',1),...make('DEF',7)],false),/posiciones/);
+  for(const f of ['640','631','622']) assert.ok(formations.includes(f));
+  for(const f of ['253','262','244']){
+    assert.ok(!formations.includes(f));
+    assert.match(problem(slots(f).flatMap((n,i)=>make(pos[i],n))),/tres defensas/);
+  }
 });
 
 test('los precios no reducen el saldo inicial, bajas, duplicados y límite de tres por club', () => {
@@ -528,7 +533,7 @@ test('recompensa una sola vez por liga y día, inversión y clausulazo contable'
   assert.equal(c.state.T.a.cash10,1500+cost);
   assert.ok(c.state.draft.reserves.includes(id));
   assert.ok(!c.roster(c.state.T.a).includes(id));
-  assert.equal(c.state.C.transfers.length,1);
+  assert.equal(c.state.C.transfers.filter(t=>t.to==='local').length,1);
 });
 
 test('solo operaciones confirmadas, sin fichajes ajenos a la rotación ni ficha 26',async()=>{
@@ -536,9 +541,9 @@ test('solo operaciones confirmadas, sin fichajes ajenos a la rotación ni ficha 
   const off=Object.keys(a.state.P).find(k=>!a.state.C.offers.includes(k)&&!a.roster(t).includes(k));
   a.openMarket('','','reserves');
   a.choose(off);a.actions.confirm();assert.equal(a.dirty(),false);
-  a.choose(id);a.actions.confirm();assert.equal(a.state.C.transfers,undefined);
+  a.choose(id);a.actions.confirm();assert.ok(!a.state.C.transfers.some(t=>t.to==='local'));
   await a.save();
-  assert.equal(a.state.C.transfers[0].type,'buy');
+  assert.equal(a.state.C.transfers.at(-1).type,'buy');
   const full={...t,reserves:[...t.reserves,...a.availableOffers().slice(0,7)]};
   assert.equal(a.squadProblem(full),'');
   assert.match(a.squadProblem(a.nextSquad(full,id,'reserves')),/25/);
@@ -553,4 +558,110 @@ test('la preferencia de interfaz es opcional, revocable y no borra el equipo',()
   assert.ok(!JSON.parse(storage.get('once.optional.v1')).allowed);
   assert.ok(!storage.has('once.v1.demo.prefs.screen'));
   assert.ok(storage.has('once.v1.demo'));
+});
+
+test('un sistema retirado bloquea el nuevo cierre y conserva la puntuación ya publicada',()=>{
+  const a=setup(),{T,J,P}=a.state,team=T.local;
+  const before=a.linePts(J.j1,'local');
+  const ids=a.slots('253').flatMap((n,i)=>Object.keys(P).filter(id=>P[id].pos===['POR','DEF','MED','DEL'][i]).slice(-n));
+  team.players=ids;team.bench=[];team.reserves=[];
+  assert.ok(a.snapshot(4,null).excluded.local);
+  assert.equal(a.linePts(J.j1,'local'),before);
+  const old=a.state.draft.form;
+  a.changeForm('253');assert.equal(a.state.draft.form,old);
+});
+
+test('Wrap distingue comprador y vendedor, puntos en propiedad y rentabilidad de reventas',()=>{
+  const a=setup(),{C,J}=a.state;
+  const one=J.j1,two=J.j2,three=J.j3;
+  for(const [j,n] of [[one,7],[two,15],[three,8]]) {
+    j.pts={d9:n};j.lineups={local:['d9'],b:[]};j.benches={};j.closedAt='2026-09-0'+j.n+'T12:00:00Z';
+  }
+  two.lineups={local:[],b:['d9']};
+  C.transfers=[
+   {id:'d9',type:'buy',to:'local',cost:50,at:1,firstRound:1},
+   {id:'d9',type:'clause',to:'b',from:'local',cost:80,at:2,firstRound:2},
+   {id:'d9',type:'clause',to:'local',from:'b',cost:100,at:3,firstRound:3},
+   {id:'d1',type:'sell',from:'local',cost:1000,at:4,firstRound:4}
+  ].reverse();
+  const report=a.seasonReview(),local=report.rows.find(r=>r.u==='local'),b=report.rows.find(r=>r.u==='b');
+  assert.equal(local.clauses,1);assert.equal(local.received,1);
+  assert.equal(local.paidPts,15);assert.equal(local.spent,150);assert.equal(local.efficiency,1);
+  assert.equal(local.margin,30);assert.equal(local.basis,50);assert.equal(local.resold,1);
+  assert.equal(b.paidPts,15);assert.equal(b.margin,20);
+  assert.equal(a.wrapStats.find(s=>s.key==='yield').get(local),60);
+  assert.ok(a.awardSummary(report.rows,a.wrapStats[0]).winners.includes('Racing Norte'));
+  assert.ok(a.awardSummary(report.rows,a.wrapStats[0]).winners.includes('Atlético Sur'));
+});
+
+test('Wrap respeta las actas del banquillo, los ceros y los importes de ligas sin actividad',()=>{
+  const a=setup(),{C}=a.state;
+  C.transfers=[];
+  let rows=a.seasonReview().rows;
+  assert.equal(a.awardSummary(rows,a.wrapStats[0]),null);
+  assert.equal(rows.find(r=>r.u==='local').efficiency,null);
+  C.transfers=[{id:'d23',to:'local',type:'buy',cost:60,firstRound:2,at:2},
+   {id:'d24',to:'local',type:'buy',cost:40,firstRound:2,at:2}];
+  const me=a.seasonReview().rows.find(r=>r.u==='local');
+  assert.equal(me.paidPts,24);
+  assert.equal(me.bench,60);
+  assert.equal(me.efficiency,2.4);
+  for(let i=0;i<a.wrapStats.length;i++){
+    a.wrapPage(i);assert.match(a.element('#content').innerHTML,/Guardar resumen en PNG/);
+  }
+});
+
+test('la copa fija participantes, reparte pases directos y termina en un solo campeón',()=>{
+  const a=setup(),{C,T,J}=a.state;
+  const stages=a.knockout();
+  assert.equal(stages.length,3);
+  assert.equal(stages[0].matches.filter(m=>m.bye).length,3);
+  assert.equal(stages.at(-1).name,'Final');
+  const final=stages.at(-1).matches[0];
+  assert.ok(C.copa.ordered.includes(final.winner));
+  const before=a.ranking().find(r=>r.u==='local').total;
+  T.newcomer={name:'Otro'};
+  assert.equal(a.knockout().at(-1).matches[0].winner,final.winner);
+  assert.equal(a.ranking().find(r=>r.u==='local').total,before);
+  J.j1.final=false;
+  assert.ok(!a.knockout().at(-1).matches[0].winner);
+  J.j1.final=true;
+  assert.ok(a.knockout().at(-1).matches[0].winner);
+});
+
+test('eliminatorias de dos a veinte equipos, cruces sin duplicados y sin adelantar ganadores',()=>{
+  const a=setup();
+  for(let n=2;n<=20;n++){
+    const ids=Array.from({length:n},(_,i)=>'t'+i);
+    const draw=a.cupDraw(ids,'sorteo',9),stages=a.knockout(draw);
+    assert.deepEqual(draw,a.cupDraw([...ids].reverse(),'sorteo',9));
+    const first=stages[0].matches;
+    assert.equal(stages.length,Math.ceil(Math.log2(n)));
+    assert.equal(first.filter(m=>m.bye).length,2**stages.length-n);
+    assert.deepEqual(first.flatMap(m=>[m.a,m.b]).filter(Boolean).sort().join(','),ids.sort().join(','));
+    assert.equal(stages.at(-1).matches[0].winner,null);
+  }
+  assert.equal(a.knockout(a.cupDraw(['solo'],'s',4)).length,0);
+});
+
+test('desempate por banquillo, futbolista y sorteo, actas pendientes y correcciones',()=>{
+  const a=setup(),j=a.snapshot(4,null);
+  const play=()=>a.knockoutResult(j,'local','a',['a','local']);
+  assert.equal(play().winner,null);
+  for(const id of Object.values(j.lineups).flat())j.pts[id]=0;
+  j.benchStats=Object.fromEntries(Object.values(j.benches).flat().map(id=>[id,[{role:'unused'}]]));
+  assert.equal(play().winner,'a');
+  j.pts.d1=4;j.pts.d2=-4;
+  assert.equal(play().winner,'local');
+  j.benchStats[j.benches.a[0]]=[{role:'sub',minutes:1,goals:0,assists:0,clean:true}];
+  j.pts.d1=6;
+  assert.equal(play().winner,'a');
+  assert.match(play().why,/banquillo/);
+  j.pts.d1=7;assert.equal(play().winner,'local');
+  j.coaches.local={id:'POR'};
+  assert.equal(play().winner,null);
+  j.coachScores={POR:0};
+  assert.equal(play().winner,'local');
+  j.excluded.local='Once inválido';
+  assert.equal(play().winner,'a');
 });
