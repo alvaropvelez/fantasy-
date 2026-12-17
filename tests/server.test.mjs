@@ -58,6 +58,7 @@ function setup(snap) {
         if (name === 'league_snapshot') return { data: structuredClone(snap) };
         if (name === 'league_save') return { data: { version: snap.version + 1, cash10: 1490 } };
         if (name === 'league_play') return { data: { version: snap.version + 1, cash10: 1505 } };
+        if (name === 'league_cup_draw') return { data: { start: args.p_start, ordered: [ME] } };
         return { data: null, error: { message: 'inesperado ' + name } };
       }
     })
@@ -73,7 +74,7 @@ function setup(snap) {
   };
   runInNewContext(script.replace(/start\(\);\s*}\s*$/, `
     globalThis.app = { save, edit, executeOp, actions,
-      get state() { return {P,T,C,draft,ready,failed,admin,uid,server}; }, started: start() };
+      get state() { return {P,T,C,draft,ready,failed,admin,uid,server,db}; }, started: start() };
   }`), context);
   return { app: context.app, calls };
 }
@@ -121,4 +122,16 @@ test('el premio diario pasa por league_play sin importe ni jugador', async () =>
   assert.equal(call[1].kind, 'reward');
   assert.equal(call[1].pid, null);
   assert.equal(call[1].expected10, null);
+});
+
+test('el sorteo de copa solo envía la jornada de inicio; el orden lo decide el servidor', async () => {
+  const snap = snapshot();
+  const { app, calls } = setup(snap);
+  await app.started;
+  await new Promise(r => setImmediate(r));
+  await app.state.db.doc('config/main').set({ ...app.state.C, copa: { start: 7, ordered: ['manipulado'] } });
+  const call = calls.find(c => c[0] === 'league_cup_draw');
+  assert.ok(call);
+  assert.deepEqual(Object.keys(call[1]).sort(), ['lid', 'p_start']);
+  assert.equal(call[1].p_start, 7);
 });

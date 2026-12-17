@@ -3,7 +3,7 @@ import { POSMAP, points, hasMatchData, matchRoles, cleanWindows } from "./footba
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Sincroniza LaLiga (140) y LaLiga Hypermotion (141) desde API-Football.
-// Orden: equipos -> calendario -> plantillas caducadas -> estadísticas de partidos terminados -> precios.
+// Orden: equipos -> calendario -> plantillas caducadas -> estadísticas de partidos terminados -> entrenadores -> precios.
 const KEY = Deno.env.get("API_FOOTBALL_KEY") ?? "";
 const SEASON = Number(Deno.env.get("SEASON") ?? 2026);
 const configured = Number(Deno.env.get("MAX_REQUESTS") ?? 90);
@@ -153,6 +153,23 @@ Deno.serve(async (request) => {
     }
     out.matches = matches;
     out.pending_stats = pending;
+    // 4b. Nombres de entrenadores cada 7 días, solo con el cupo que sobre tras las estadísticas.
+    let coaches = 0;
+    if (used < MAX) {
+      const stale = await sb.from("teams").select("id")
+        .or(`coach_at.is.null,coach_at.lt.${new Date(weekAgo).toISOString()}`)
+        .order("coach_at", { nullsFirst: true }).limit(MAX - used);
+      check(stale);
+      for (const t of stale.data ?? []) {
+        if (used >= MAX) break;
+        const j = await af("coachs", { team: t.id });
+        const list = j.response ?? [];
+        const current = list.find((c: any) => c.career?.some((k: any) => k.team?.id === t.id && !k.end)) ?? list[0];
+        check(await sb.from("teams").update({ coach_name: current?.name ?? null, coach_at: new Date().toISOString() }).eq("id", t.id));
+        coaches++;
+      }
+    }
+    out.coaches = coaches;
     // 5. Cotización diaria por operaciones liquidadas
     check(await sb.rpc("recompute_prices"));
     out.ok = true;

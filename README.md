@@ -123,12 +123,16 @@ Si `web/index.html` se abre fuera de Claude y fuera de `localhost` (por ejemplo 
 - `league_invite` crea un código aleatorio que caduca en 7 días (30 usos como máximo). El enlace es `…/web/?invite=CÓDIGO`.
 - `league_save` recibe el once, el banquillo y las reservas, compra las ofertas nuevas y vende lo que desaparece en la misma transacción. Valida formación, portero único, 3 por club, 4 suplentes y 25 fichas. Ignora el saldo, los precios y las cláusulas que envíe el navegador. Pide la versión del equipo y un identificador de operación para los reintentos.
 - `league_play` cubre premio diario, protección y clausulazo sobre `fantasy_action`.
-- `league_close_round` (solo el creador) congela onces y banquillos; `league_snapshot` devuelve la liga con la misma forma de colecciones que usa la web y calcula `apts` y `benchStats` con `jornada_export`, sin tarea externa.
+- `league_close_round` (solo el creador) congela onces, banquillos, fichas (`cards`) y entrenador. Además, `fantasy_auto_close()` (cron cada 10 min) cierra cada liga al empezar el primer partido oficial de su jornada; las ligas nuevas empiezan en la próxima jornada oficial que no haya comenzado.
+- `league_snapshot` devuelve la liga con la misma forma de colecciones que usa la web: `apts` y `benchStats` con `jornada_export`, `coachScores` automáticos (victoria 3, empate 1, derrota 0; las correcciones manuales mandan), `final=false` mientras falten actas, el libro completo de traspasos con `request` y `firstRound`, la lista `coaches` de la división, `roundCount` y `copa`.
+- `total_points` (y el Mundial) se recalcula desde las fotos cerradas con la misma regla que `linePts`: once + banquillo + técnico (`fs_round_total`).
+- `league_cup_draw` (solo el creador, una vez por temporada) sortea la Copa del Rey Fantasy en servidor; del navegador solo se toma la jornada de inicio.
+- Límite de frecuencia: 40 operaciones por minuto y persona.
 - La clave publicable de Supabase va en el HTML a propósito: es pública y solo permite llamar a esas funciones con sesión.
 
 Puesta en marcha: GitHub Pages sirviendo la rama, y en Supabase → Authentication → URL Configuration, la URL de la web como *Site URL* y en *Redirect URLs*. El correo integrado de Supabase envía pocos emails por hora; para más de un puñado de amigos conviene configurar un SMTP propio.
 
-Pruebas: `node --test tests/*.test.mjs` incluye `tests/server.test.mjs` (adaptador con Supabase simulado). [`tests/league_server.sql`](tests/league_server.sql) prueba el servidor con dos cuentas y una externa en una base desechable con los roles de Supabase y `auth.uid()` simulado.
+Pruebas: `node --test tests/*.test.mjs` incluye `tests/server.test.mjs` (adaptador con Supabase simulado). [`tests/league_server.sql`](tests/league_server.sql) y [`tests/league_round2.sql`](tests/league_round2.sql) prueban el servidor con dos cuentas y una externa en una base desechable con los roles de Supabase y `auth.uid()` simulado (formaciones, entrenador, cierre automático, banquillo, copa y `firstRound`).
 
 ## Arranque de una liga nueva
 

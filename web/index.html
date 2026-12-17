@@ -1207,6 +1207,8 @@ function serverStore(first){
      return refresh();
     }
     if(col==='config'){
+     // El servidor sortea la copa con su propio orden aleatorio; del navegador solo toma la jornada de inicio.
+     if(value.copa&&!data.config.main.copa)await svRpc('league_cup_draw',{lid,p_start:Number(value.copa.start)});
      if(value.name&&value.name!==data.config.main.name)await svRpc('league_rename',{lid,p_name:value.name});
      return refresh();
     }
