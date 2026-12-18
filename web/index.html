@@ -93,6 +93,9 @@ background:radial-gradient(ellipse at 50% 30%,transparent 35%,#03232270),repeati
 .row{display:flex;justify-content:space-evenly;gap:3px}
 .tok{flex-direction:column;gap:0;flex:0 1 124px;position:relative}
 .kit{width:42px;flex:none;filter:drop-shadow(0 3px 2px #09121c38)}
+img.face{aspect-ratio:1;height:auto;border-radius:50%;object-fit:cover;object-position:50% 18%;background:#1d2636;border:2px solid var(--ring,#ffffff4d);box-sizing:border-box}
+img.crest{aspect-ratio:1;height:auto;object-fit:contain}
+.mini{width:15px;height:15px;object-fit:contain;vertical-align:-3px;margin-right:4px}
 .tok .kit{width:clamp(54px,6.6vh,70px);filter:drop-shadow(0 4px 3px #041e1a61)}
 .tag{position:relative;display:block;font-size:13px;background:#0d1924f5;letter-spacing:-.01em;border-radius:6px;padding:3px 9px;max-width:100%;margin-top:-2px;box-shadow:0 2px 5px #06191031}
 .tok small{font-size:12px;color:#f8fffc;text-shadow:0 1px 3px #002519;font-weight:650;margin-top:2px}
@@ -678,6 +681,29 @@ function badge(name,me=false){
  <path fill="#101620" d="M5 16h38v15H5z"/><text x="24" y="28" fill="white" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="12">${esc(initials)}</text></svg>`;
 }
 
+// Escudos y fotos: solo los enlaces que da API-Football en las ligas conectadas.
+// Si una imagen no carga, se vuelve al escudo genérico o a la camiseta.
+let LOGOS={};
+const broken=new Set();
+const media=u=>typeof u==='string'&&u.length<200&&/^https:\/\/media(-\d+)?\.api-sports\.io\/[\w./-]+$/.test(u)&&!broken.has(u)?u:'';
+const img=(cls,src,data)=>`<img class="${cls}" src="${esc(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${data}>`;
+function clubBadge(team){
+ const src=media(LOGOS[team]);
+ return src?img('crest',src,`data-club="${esc(team)}"`):badge(team);
+}
+function clubMini(team){
+ const src=media(LOGOS[team]);
+ return src?img('mini',src,`data-club="${esc(team)}"`):'';
+}
+document.addEventListener('error',e=>{
+ const t=e.target;
+ if(t?.tagName!=='IMG'||!t.classList)return;
+ broken.add(t.getAttribute('src'));
+ if(t.classList.contains('face'))t.outerHTML=shirt({team:t.dataset.team,pos:t.dataset.pos});
+ else if(t.classList.contains('crest'))t.outerHTML=badge(t.dataset.club||'');
+ else if(t.classList.contains('mini'))t.remove();
+},true);
+
 // Colores base, contraste, patrón. Sin escudos ni patrocinadores.
 const kits={
  ALA:'2268d6 f6fcff v',ATH:'ec3d4b ffffff v',ATM:'fff8f1 e93245 v',BAR:'244bb6 ba124b h',
@@ -701,6 +727,8 @@ document.body.insertAdjacentHTML("afterbegin",`<svg width="0" height="0" style="
  </defs></svg>`);
 function shirt(p){
  const ab=tinfo(p.team)[1];
+ const photo=media(p.photo);
+ if(photo)return img('kit face',photo,`data-team="${esc(p.team)}" data-pos="${esc(p.pos)}" style="--ring:#${(kits[ab]||'895bf8').slice(0,6)}"`);
  const [a,b,style]=(p.pos==="POR"?"ff9526 25294b":kits[ab]||'895bf8 ffffff').split(' ');
  const patterns={v:"M21 0v60m11 0V0m11 0v60",h:"M23 0v60m18 0V0",s:"M6 56 56 5",b:"M12 23h39"};
  return `<svg viewBox="0 0 64 59" class="kit" aria-hidden="true">
@@ -1594,7 +1622,7 @@ function trend(id){
 function playerLink(id,amount,extra=''){
  const p=P[id];
  return `<button class="item" data-player="${esc(id)}">${shirt(p)}
- <span class="grow cut"><b>${esc(p.name)}</b><small>${p.pos} · ${esc(p.team)}</small></span>
+ <span class="grow cut"><b>${esc(p.name)}</b><small>${p.pos} · ${clubMini(p.team)}${esc(p.team)}</small></span>
  <span class="num val">${amount}${extra?'<small>'+extra+'</small>':''}</span></button>`;
 }
 function star(id){
@@ -1701,7 +1729,7 @@ function playerDetail(id){
  else buttons=isListed(id)?option('buy','Ver fichaje'):'<small>Fuera de la rotación de hoy</small>';
  if((demo||server)&&owned(id))buttons+=`<button class="ghost" data-action="boost" data-id="${esc(id)}">Proteger · ${fmt(clause10(draft,id)/10)}</button>`;
  modal('Ficha de jugador',`
-  <div class="player-card line">${shirt(p)}<div class="grow"><h2>${esc(p.name)}</h2><small>${p.pos} · ${esc(p.team)}</small></div>${uid?star(id):''}</div>
+  <div class="player-card line">${shirt(p)}<div class="grow"><h2>${esc(p.name)}</h2><small>${p.pos} · ${clubMini(p.team)}${esc(p.team)}</small></div>${uid?star(id):''}</div>
   <div class="summary line">
    <div><small>Valor</small><b>${fmt(p.price)}</b></div>
    <div><small>Temporada</small><b>${ptsOf(id)} pts</b></div>
@@ -2429,9 +2457,9 @@ function fixtureList(){
  const d=Number(C.division)||homeDivision,rows=upcoming(C.fixtures||[],d);
  return `<div class="line"><h2 class="grow">Próxima jornada${rows.length?' · '+esc(rows[0].n):''}</h2>${C.division?'':divisionSelect(d,'calendarDivision')}</div>
  <small>${leagueTitle(d)} · Hora de Madrid${demo?' · Simulación':''}</small>
- ${rows.map((f,i)=>`<div class="match"><span>${esc(f.home)}</span>${badge(f.home)}
+ ${rows.map((f,i)=>`<div class="match"><span>${esc(f.home)}</span>${clubBadge(f.home)}
  <div class="kick ${!i?'up':''}">${esc(stamp(f.kickoff)).replace(/,? (\d\d:\d\d)$/,'<b>$1</b>')}</div>
- ${badge(f.away)}<span>${esc(f.away)}</span></div>`).join('')||'<p class="notice">Sin próximos horarios confirmados.</p>'}`;
+ ${clubBadge(f.away)}<span>${esc(f.away)}</span></div>`).join('')||'<p class="notice">Sin próximos horarios confirmados.</p>'}`;
 }
 function parts(){
  const grouped=new Map();
@@ -2458,7 +2486,7 @@ function world(){
 function clubs(d=Number(C.division)||homeDivision){
  const groups=[...new Set(Object.values(directory(d)).filter(p=>divisionOf(p)===d).map(p=>p.team))].sort((a,b)=>a.localeCompare(b,'es'));
  modal('Liga española · Clubes',`${C.division&&!demo?'<b>'+leagueTitle(d)+'</b>':divisionSelect(d,'clubDivision')}
- <p class="mut">${groups.length} clubes · ${demo?'Plantillas de ejemplo':'Jugadores disponibles'}</p><div class="clubGrid">${groups.map(team=>`<button class="ghost" data-action="club" data-club="${esc(team)}">${badge(team)}${esc(team)}</button>`).join('')}</div>`);
+ <p class="mut">${groups.length} clubes · ${demo?'Plantillas de ejemplo':'Jugadores disponibles'}</p><div class="clubGrid">${groups.map(team=>`<button class="ghost" data-action="club" data-club="${esc(team)}">${clubBadge(team)}${esc(team)}</button>`).join('')}</div>`);
  if(demo||!C.division)$('#clubDivision').onchange=e=>clubs(Number(e.target.value));
 }
 function club(team){
@@ -2929,11 +2957,12 @@ function listenAll(){
   const listen=(name,fn)=>db.collection(name).onSnapshot(receive(name,fn),error);
   listen('players',s=>manual=docs(s));
   listen('market',s=>{
-   api={};
+   api={};LOGOS={};
    for(const d of s.docs){
     const m=d.data();
-    for(const [id,name,pos,price,spts] of m.players||[]){
-     api['af'+id]={name,team:m.team,pos,price,spts,history:m.history?.[id],demand:m.demand?.[id],division:({140:1,141:2})[m.league]};
+    if(media(m.logo))LOGOS[m.team]=m.logo;
+    for(const [id,name,pos,price,spts,photo] of m.players||[]){
+     api['af'+id]={name,team:m.team,pos,price,spts,photo:media(photo)||undefined,history:m.history?.[id],demand:m.demand?.[id],division:({140:1,141:2})[m.league]};
     }
    }
   });

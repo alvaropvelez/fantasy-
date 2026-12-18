@@ -128,6 +128,7 @@ Si `web/index.html` se abre fuera de Claude y fuera de `localhost` (por ejemplo 
 - `total_points` (y el Mundial) se recalcula desde las fotos cerradas con la misma regla que `linePts`: once + banquillo + técnico (`fs_round_total`).
 - `league_cup_draw` (solo el creador, una vez por temporada) sortea la Copa del Rey Fantasy en servidor; del navegador solo se toma la jornada de inicio.
 - Límite de frecuencia: 40 operaciones por minuto y persona.
+- Caras y escudos: `sync` guarda en `teams.logo` y `players.photo` los enlaces que da API-Football (solo `media.api-sports.io`) y `league_snapshot` los envía en `market` ([`20261218190000_media.sql`](supabase/migrations/20261218190000_media.sql)). La web los enlaza sin copiarlos; si fallan, muestra la camiseta o el escudo genérico. API-Football entrega esas imágenes para identificar equipos y jugadores; un uso público o comercial puede necesitar permiso de los clubes, de LaLiga y de los propios jugadores.
 - La clave publicable de Supabase va en el HTML a propósito: es pública y solo permite llamar a esas funciones con sesión.
 
 Puesta en marcha: GitHub Pages sirviendo la rama, y en Supabase → Authentication → URL Configuration, la URL de la web como *Site URL* y en *Redirect URLs*. El correo integrado de Supabase envía pocos emails por hora; para más de un puñado de amigos conviene configurar un SMTP propio.

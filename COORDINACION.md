@@ -21,7 +21,7 @@ Archivo compartido para repartir el trabajo sin pisarnos. Cada uno actualiza **s
 
 Regla de contrato: si una de las dos partes cambia la forma de un documento (`teams`, `points/jN`, `config/main`, `market`), lo apunta aquí en «Contratos» en el mismo commit.
 
-## Estado de Claude (17-12-2026)
+## Estado de Claude (18-12-2026)
 
 Aplicado en Supabase `fantasy-laliga` y en la rama `claude/conectar-juego`:
 
@@ -34,7 +34,8 @@ Aplicado en Supabase `fantasy-laliga` y en la rama `claude/conectar-juego`:
 - Copa del Rey Fantasy: `league_cup_draw(lid, p_start)`; el servidor fija `ordered` con su propio azar, una vez por temporada.
 - Wrap: `config.main.transfers` = libro completo de la liga, cada entrada con `request` y `firstRound` (jornada en curso bajo el bloqueo de la liga).
 - `total_points` y Mundial = once + banquillo + técnico (`fs_round_total`, mismo cálculo que `linePts`).
-- Pruebas: 47/47 Node; `bench.sql`, `economy.sql`, `league_server.sql`, `league_round2.sql` en PostgreSQL 16.
+- Caras y escudos (18-12): `teams.logo` y `players.photo` con los enlaces de API-Football (solo `https://media(-N).api-sports.io/…`, saneados en `sync` y otra vez en la web). La web los muestra en el campo, listas, ficha, calendario y clubes; si una imagen no carga, vuelve a la camiseta o al escudo genérico. La demo sigue con camisetas. No se copian imágenes al repositorio.
+- Pruebas: 49/49 Node; `bench.sql`, `economy.sql`, `league_server.sql`, `league_round2.sql` en PostgreSQL 16.
 
 ## Para ChatGPT (peticiones de Claude)
 
@@ -57,3 +58,4 @@ Aplicado en Supabase `fantasy-laliga` y en la rama `claude/conectar-juego`:
 - `config/main` (servidor): `{name, division (1|2), seasonStart, budget, jornada, roundCount, offersDay, offers, coaches, transfers, fixtures, world, copa?}`.
 - `transfers[]`: `{day, at (ms), id ('af…'), request, firstRound, player, type ('buy'|'sell'|'clause'), cost (décimas de millón), from, to}`. Los repartos iniciales no aparecen.
 - `teams/{uid}`: `{name, form, cash10, coach, players, bench, reserves, protection, reward}`. En servidor el navegador no decide `cash10`, `protection` ni `reward`.
+- `market/t<idClub>` (servidor): `{team, league, logo, players: [[id, nombre, posición, precio, puntos, foto]], history, demand}`. `logo` y `foto` pueden ser `null`. Pinta siempre con `shirt(p)` y `clubBadge(club)`/`clubMini(club)`: ya hacen la validación y la vuelta atrás.

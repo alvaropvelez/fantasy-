@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {runInNewContext} from 'node:vm';
-import {points,hasMatchData,POSMAP,matchRoles,cleanWindows} from '../supabase/functions/sync/football.ts';
+import {points,hasMatchData,POSMAP,matchRoles,cleanWindows,media} from '../supabase/functions/sync/football.ts';
 
 test('goles, asistencias y porterías a cero por posición',()=>{
   const stats={minutes:60,goals:1,assists:1};
@@ -41,7 +41,7 @@ function worker(max,fixture=f=>({fixture:{id:f},players:[side(1),side(2)]})){
   const files=new URL('../supabase/functions/sync/index.ts',import.meta.url);
   const ts=readFileSync(files,'utf8').replace(/^import .*$/gm,'');
   const log=[],written=[],processed=[],order=[],pages=[];
-  const teams=[140,141].map(league=>({league,updated_at:new Date().toISOString()}));
+  const teams=[140,141].map(league=>({league,updated_at:new Date().toISOString(),logo:'https://media.api-sports.io/football/teams/'+league+'.png'}));
   const games=[1,2,3].map(id=>({id,home_id:1,away_id:2,home_goals:1,away_goals:0}));
   const known=Array.from({length:1001},(_,i)=>({id:i+1,pos:'DEF'}));
   const sb={
@@ -77,7 +77,7 @@ function worker(max,fixture=f=>({fixture:{id:f},players:[side(1),side(2)]})){
     if(f)order.push(f);
     return {ok:true,json:async()=>({response:f>1?[fixture(f)]:[]})};
   };
-  runInNewContext(stripTypeScriptTypes(ts),{TextEncoder,timingSafeEqual,createClient:()=>sb,Deno,URL,Response,fetch,points,hasMatchData,POSMAP,matchRoles,cleanWindows});
+  runInNewContext(stripTypeScriptTypes(ts),{TextEncoder,timingSafeEqual,createClient:()=>sb,Deno,URL,Response,fetch,points,hasMatchData,POSMAP,matchRoles,cleanWindows,media});
   return {handle,log,processed,written,order,pages};
 }
 
@@ -159,4 +159,12 @@ test('la sincronización rechaza a quien no tiene el secreto, antes de consumir 
   }
   assert.equal(w.log.length,0);
   assert.equal(w.order.length,0);
+});
+
+test('solo se guardan enlaces de imágenes de API-Football',()=>{
+  assert.equal(media('https://media.api-sports.io/football/teams/541.png'),'https://media.api-sports.io/football/teams/541.png');
+  assert.equal(media('https://media-4.api-sports.io/football/players/278.png'),'https://media-4.api-sports.io/football/players/278.png');
+  for(const bad of ['http://media.api-sports.io/football/teams/1.png','https://media.api-sports.io.evil.com/x.png',
+    'https://evil.com/football/teams/1.png','https://media.api-sports.io/a.png"onerror="x','javascript:alert(1)','',null,undefined,42])
+    assert.equal(media(bad),null,String(bad));
 });

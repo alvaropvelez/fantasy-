@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { POSMAP, points, hasMatchData, matchRoles, cleanWindows } from "./football.ts";
+import { POSMAP, points, hasMatchData, matchRoles, cleanWindows, media } from "./football.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Sincroniza LaLiga (140) y LaLiga Hypermotion (141) desde API-Football.
@@ -15,7 +15,7 @@ const NAMES: Record<number, [string, string[]][]> = {
   140: [["Alavés",["alaves"]],["Athletic Club",["athletic"]],["Atlético de Madrid",["atletico"]],["Barcelona",["barcelona"]],["Celta",["celta"]],["Deportivo",["deportivo","coruna"]],["Elche",["elche"]],["Espanyol",["espanyol"]],["Getafe",["getafe"]],["Levante",["levante"]],["Málaga",["malaga"]],["Osasuna",["osasuna"]],["Racing",["racing","santander"]],["Rayo Vallecano",["rayo"]],["Real Betis",["betis"]],["Real Madrid",["real-madrid"]],["Real Sociedad",["sociedad"]],["Sevilla",["sevilla"]],["Valencia",["valencia"]],["Villarreal",["villarreal"]]],
   141: [["Albacete",["albacete"]],["Almería",["almeria"]],["Andorra",["andorra"]],["Burgos",["burgos"]],["Cádiz",["cadiz"]],["Castellón",["castellon"]],["Celta Fortuna",["celta","fortuna"]],["Ceuta",["ceuta"]],["Córdoba",["cordoba"]],["Eibar",["eibar"]],["Eldense",["eldense"]],["Girona",["girona"]],["Granada",["granada"]],["Las Palmas",["palmas"]],["Leganés",["leganes"]],["Mallorca",["mallorca"]],["Real Oviedo",["oviedo"]],["Real Sociedad B",["sociedad"]],["Sabadell",["sabadell"]],["Sporting",["sporting","gijon"]],["Tenerife",["tenerife"]],["Valladolid",["valladolid"]]],
 };
-const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 function localName(league: number, api: string) {
   const s = slug(api), words = s.split("-");
   for (const [name, keys] of NAMES[league] ?? []) if (keys.some(k => k.includes("-") ? s.includes(k) : words.includes(k))) return name;
@@ -62,13 +62,13 @@ Deno.serve(async (request) => {
   try {
     if (!KEY) throw new Error("Falta el secreto API_FOOTBALL_KEY");
     // 1. Equipos (si faltan o cada 7 días)
-    const { data: teams } = check(await sb.from("teams").select("id,league,updated_at")) as any;
+    const { data: teams } = check(await sb.from("teams").select("id,league,updated_at,logo")) as any;
     const weekAgo = Date.now() - 7 * 864e5;
     if (LEAGUES.some(lg => !teams.some((t: any) => t.league === lg)) ||
-        teams.some((t: any) => new Date(t.updated_at).getTime() < weekAgo)) {
+        teams.some((t: any) => !t.logo || new Date(t.updated_at).getTime() < weekAgo)) {
       for (const lg of LEAGUES) {
         const j = await af("teams", { league: lg, season: SEASON });
-        const rows = j.response.map((x: any) => ({ id: x.team.id, api_name: x.team.name, name: localName(lg, x.team.name), league: lg, updated_at: new Date().toISOString() }));
+        const rows = j.response.map((x: any) => ({ id: x.team.id, api_name: x.team.name, name: localName(lg, x.team.name), league: lg, logo: media(x.team.logo), updated_at: new Date().toISOString() }));
         check(await sb.from("teams").upsert(rows));
         out["teams_" + lg] = rows.length;
       }
@@ -89,7 +89,7 @@ Deno.serve(async (request) => {
       if (used >= MAX - 5) break; // deja margen para estadísticas
       const j = await af("players/squads", { team: t.id });
       const list = j.response[0]?.players ?? [];
-      const rows = list.filter((p: any) => POSMAP[p.position]).map((p: any) => ({ id: p.id, name: p.name, team_id: t.id, pos: POSMAP[p.position], active: true, updated_at: new Date().toISOString() }));
+      const rows = list.filter((p: any) => POSMAP[p.position]).map((p: any) => ({ id: p.id, name: p.name, team_id: t.id, pos: POSMAP[p.position], photo: media(p.photo), active: true, updated_at: new Date().toISOString() }));
       if (rows.length) {
         check(await sb.from("players").upsert(rows, { ignoreDuplicates: false }));
         check(await sb.from("players").update({ active: false }).eq("team_id", t.id).not("id", "in", `(${rows.map((r: any) => r.id).join(",")})`));

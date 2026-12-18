@@ -1,11 +1,14 @@
 -- Prueba de 20261217140000_server_round2.sql en una base desechable (ver tests/league_server.sql).
--- Formaciones, entrenador, cierre automático, puntos de banquillo y técnico, copa y firstRound.
+-- Formaciones, entrenador, cierre automático, puntos de banquillo y técnico, copa, firstRound, escudos y fotos.
 \set ON_ERROR_STOP 1
 begin;
 insert into public.teams(id,name,api_name,league) select -t,'Club '||t,'Club '||t,140 from generate_series(1,20) t;
 insert into public.players(id,name,team_id,pos,price)
  select 900000+t*100+k,'J'||t||'-'||k,-t,case when k<=3 then 'POR' when k<=11 then 'DEF' when k<=19 then 'MED' else 'DEL' end,5
  from generate_series(1,20) t, generate_series(1,25) k;
+-- Escudo y foto de API-Football (20261218190000_media.sql).
+update public.teams set logo='https://media.api-sports.io/football/teams/1.png' where id=-1;
+update public.players set photo='https://media.api-sports.io/football/players/900101.png' where id=900101;
 -- Jornada 4 ya jugada y jornada 5 por empezar: una liga nueva empieza en la 5.
 insert into public.fixtures(id,league,round,kickoff,status,home_id,away_id,home_goals,away_goals,processed) values
  (-4,140,'Regular Season - 4',now()-interval '7 days','FT',-1,-2,1,1,true),
@@ -41,6 +44,11 @@ declare s jsonb := public.league_snapshot(current_setting('t.lid')::uuid); me js
 begin
  if s->'config'->'main'->>'jornada'<>'5' then raise exception 'jornada inicial: %', s->'config'->'main'->>'jornada'; end if;
  if s->'config'->'main'->>'roundCount'<>'6' then raise exception 'roundCount'; end if;
+ if s->'market'->'t-1'->>'logo' is distinct from 'https://media.api-sports.io/football/teams/1.png' then raise exception 'escudo'; end if;
+ if s->'market'->'t-2'->'logo' <> 'null'::jsonb then raise exception 'escudo vacío'; end if;
+ if (select count(*) from jsonb_array_elements(s->'market'->'t-1'->'players') p
+     where p->>0='900101' and p->>5='https://media.api-sports.io/football/players/900101.png')<>1 then raise exception 'foto'; end if;
+ if (select count(*) from jsonb_array_elements(s->'market'->'t-1'->'players') p where p->>5 is not null)<>1 then raise exception 'fotos de más'; end if;
  -- Entrenador ajeno a la división: rechazado.
  me := s->'teams'->current_setting('t.a'); v := (s->>'version')::int;
  begin

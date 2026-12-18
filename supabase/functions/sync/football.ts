@@ -107,3 +107,8 @@ export function cleanWindows(team: number, opponent: number, against: number | n
     return !goals.some(i => start < i && i < end);
   };
 }
+
+// Enlace a una imagen de API-Football (escudo o foto). Cualquier otra cosa se descarta.
+export function media(url: unknown): string | null {
+  return typeof url === "string" && url.length < 200 && /^https:\/\/media(-\d+)?\.api-sports\.io\/[\w./-]+$/.test(url) ? url : null;
+}

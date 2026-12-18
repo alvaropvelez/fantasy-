@@ -73,7 +73,7 @@ function setup(snap) {
     setTimeout() {}, clearTimeout() {}, structuredClone, URLSearchParams, Promise
   };
   runInNewContext(script.replace(/start\(\);\s*}\s*$/, `
-    globalThis.app = { save, edit, executeOp, actions,
+    globalThis.app = { save, edit, executeOp, actions, shirt, clubBadge, clubMini,
       get state() { return {P,T,C,draft,ready,failed,admin,uid,server,db}; }, started: start() };
   }`), context);
   return { app: context.app, calls };
@@ -134,4 +134,28 @@ test('el sorteo de copa solo envía la jornada de inicio; el orden lo decide el 
   assert.ok(call);
   assert.deepEqual(Object.keys(call[1]).sort(), ['lid', 'p_start']);
   assert.equal(call[1].p_start, 7);
+});
+
+test('fotos y escudos de API-Football; cualquier otro enlace se ignora', async () => {
+  const snap = snapshot();
+  const [barca, madrid] = [snap.market.t0, snap.market.t1];
+  barca.logo = 'https://media.api-sports.io/football/teams/529.png';
+  barca.players[0][5] = 'https://media.api-sports.io/football/players/' + barca.players[0][0] + '.png';
+  madrid.logo = 'https://evil.example/logo.png';
+  madrid.players[0][5] = 'javascript:alert(1)';
+  const { app } = setup(snap);
+  await app.started;
+  await new Promise(r => setImmediate(r));
+  const { P } = app.state;
+  const face = app.shirt(P['af' + barca.players[0][0]]);
+  assert.match(face, /^<img class="kit face" src="https:\/\/media\.api-sports\.io\/football\/players\/\d+\.png"/);
+  assert.match(face, /data-team="Barcelona"/);
+  assert.match(app.clubBadge('Barcelona'), /<img class="crest" src="https:\/\/media\.api-sports\.io\/football\/teams\/529\.png"/);
+  assert.match(app.clubMini('Barcelona'), /<img class="mini"/);
+  // Enlaces ajenos: camiseta y escudo genérico, nunca la URL.
+  assert.equal(P['af' + madrid.players[0][0]].photo, undefined);
+  assert.match(app.shirt(P['af' + madrid.players[0][0]]), /^<svg/);
+  assert.match(app.clubBadge('Real Madrid'), /^<svg class="crest"/);
+  assert.equal(app.clubMini('Real Madrid'), '');
+  assert.doesNotMatch(app.shirt(P['af' + madrid.players[1][0]]) + app.clubBadge('Real Madrid'), /evil|javascript/);
 });
