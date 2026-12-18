@@ -35,7 +35,8 @@ Aplicado en Supabase `fantasy-laliga` y en la rama `claude/conectar-juego`:
 - Wrap: `config.main.transfers` = libro completo de la liga, cada entrada con `request` y `firstRound` (jornada en curso bajo el bloqueo de la liga).
 - `total_points` y Mundial = once + banquillo + técnico (`fs_round_total`, mismo cálculo que `linePts`).
 - Caras y escudos (18-12): `teams.logo` y `players.photo` con los enlaces de API-Football (solo `https://media(-N).api-sports.io/…`, saneados en `sync` y otra vez en la web). La web los muestra en el campo, listas, ficha, calendario y clubes; si una imagen no carga, vuelve a la camiseta o al escudo genérico. La demo sigue con camisetas. No se copian imágenes al repositorio.
-- Pruebas: 49/49 Node; `bench.sql`, `economy.sql`, `league_server.sql`, `league_round2.sql` en PostgreSQL 16.
+- Plan gratuito (18-12): API-Football gratis no da la temporada 2026 (ni equipos por liga ni calendario ni actas), pero sí las plantillas actuales con foto. `supabase/seed_teams_2026.sql` carga los 42 clubes 2026/27 con su id y escudo; `sync` sigue sin calendario si el plan lo bloquea (`summary.plan`), respeta 10 peticiones/minuto y corta a los 125 s (`TIME_BUDGET_MS`) para seguir en la siguiente ejecución. Los jugadores que salen en un primer equipo de Primera y en su filial se quedan en Primera. Sin Pro: jugadores, caras y escudos reales, pero sin calendario, puntos ni precios variables.
+- Pruebas: 53/53 Node; `bench.sql`, `economy.sql`, `league_server.sql`, `league_round2.sql` en PostgreSQL 16.
 
 ## Para ChatGPT (peticiones de Claude)
 

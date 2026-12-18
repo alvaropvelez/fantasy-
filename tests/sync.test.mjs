@@ -168,3 +168,82 @@ test('solo se guardan enlaces de imágenes de API-Football',()=>{
     'https://evil.com/football/teams/1.png','https://media.api-sports.io/a.png"onerror="x','javascript:alert(1)','',null,undefined,42])
     assert.equal(media(bad),null,String(bad));
 });
+
+// Plan gratuito: la API no da la temporada en curso, pero sí las plantillas actuales con foto.
+function freeWorker({limit=10,budget=125000,taken=[],teams=[[529,140],[722,141]].map(([id,league])=>({id,league,updated_at:new Date(Date.now()-8*864e5).toISOString(),logo:null}))}={}){
+  const files=new URL('../supabase/functions/sync/index.ts',import.meta.url);
+  const ts=readFileSync(files,'utf8').replace(/^import .*$/gm,'');
+  const calls=[],upserts=[],log=[];
+  const sb={
+    rpc:async()=>({error:null}),
+    from(table){
+      let data=[];
+      const q={
+        select(fields){
+          if(table==='teams'&&fields.includes('league'))data=teams;
+          if(table==='teams'&&fields.includes('squad_at'))data=teams.map(t=>({id:t.id,squad_at:null}));
+          if(table==='players'&&fields==='id')data=taken.map(id=>({id}));
+          return q;
+        },
+        or(){return q},order(){return q},eq(){return q},in(){return q},not(){return q},limit(){return q},range(){data=[];return q},
+        upsert(rows){upserts.push([table,rows]);return q},
+        update(){return q},
+        insert(row){log.push(row);return q},
+        then(ok){ok({data,error:null})}
+      };
+      return q;
+    }
+  };
+  let handle;
+  const env={SYNC_SECRET:secret,API_FOOTBALL_KEY:'test',MAX_REQUESTS:'90',TIME_BUDGET_MS:String(budget)};
+  const Deno={env:{get:k=>env[k]},serve:fn=>{handle=fn}};
+  const headers=new Headers({'x-ratelimit-limit':String(limit),'x-ratelimit-requests-remaining':'90'});
+  const fetch=async url=>{
+    const path=url.pathname.replace('/','');
+    calls.push(path+'?'+url.searchParams);
+    if(url.searchParams.get('season'))return {ok:true,status:200,headers,json:async()=>({errors:{plan:'Free plans do not have access to this season, try from 2022 to 2024.'},response:[]})};
+    if(path==='players/squads')return {ok:true,status:200,headers,json:async()=>({errors:[],response:[{players:[
+      {id:1,name:'Portero',position:'Goalkeeper',photo:'https://media.api-sports.io/football/players/1.png'},
+      {id:2,name:'Delantero',position:'Attacker',photo:'https://evil.example/2.png'}]}]})};
+    return {ok:true,status:200,headers,json:async()=>({errors:[],response:[]})};
+  };
+  runInNewContext(stripTypeScriptTypes(ts),{TextEncoder,timingSafeEqual,createClient:()=>sb,Deno,URL,Response,fetch,setTimeout,points,hasMatchData,POSMAP,matchRoles,cleanWindows,media});
+  return {handle,calls,upserts,log};
+}
+
+test('plan gratuito: sin temporada ni calendario, carga igualmente plantillas y fotos',async()=>{
+  const w=freeWorker();
+  const res=await w.handle(authorized());
+  assert.equal(res.status,200,JSON.stringify(w.log[0]?.summary));
+  const out=await res.json();
+  assert.equal(out.ok,true);
+  assert.match(out.plan,/Free plans/);
+  assert.equal(out.squads,2);
+  const players=w.upserts.find(([t])=>t==='players')[1];
+  assert.equal(out.missing_teams,undefined);
+  assert.deepEqual(players.map(p=>[p.id,p.pos,p.photo]),[[1,'POR','https://media.api-sports.io/football/players/1.png'],[2,'DEL',null]]);
+  assert.ok(!w.upserts.some(([t])=>t==='teams'||t==='fixtures'),'no se tocan clubes ni calendario');
+});
+
+test('plan gratuito sin clubes cargados: avisa en lugar de seguir a ciegas',async()=>{
+  const w=freeWorker({teams:[]});
+  const res=await w.handle(authorized());
+  assert.equal(res.status,502);
+  assert.match(w.log[0].summary.error,/Free plans/);
+});
+
+test('respeta el límite por minuto y corta a tiempo para seguir en la próxima ejecución',async()=>{
+  const w=freeWorker({limit:2,budget:1000});
+  const out=await (await w.handle(authorized())).json();
+  assert.equal(out.ok,true);
+  assert.equal(out.budget,true);
+  assert.equal(out.requests,2,'solo dos peticiones en el primer minuto');
+});
+
+test('un jugador de Primera no pasa al filial aunque salga en las dos plantillas',async()=>{
+  const w=freeWorker({taken:[2]});
+  await w.handle(authorized());
+  const [first,second]=w.upserts.filter(([t])=>t==='players').map(([,rows])=>rows.map(p=>p.id));
+  assert.deepEqual(first,[1,2]);
+  assert.deepEqual(second,[1],'el 2 sigue en su club de Primera');
+});

@@ -9,6 +9,10 @@ const SEASON = Number(Deno.env.get("SEASON") ?? 2026);
 const configured = Number(Deno.env.get("MAX_REQUESTS") ?? 90);
 const MAX = Number.isSafeInteger(configured) && configured >= 0 ? configured : 90;
 const LEAGUES = [140, 141];
+// Tiempo máximo de una ejecución (el cron espera 140 s). Con el plan gratuito (10 peticiones por
+// minuto) caben unas 20 peticiones; lo que falte se hace en la siguiente ejecución.
+const budgetMs = Number(Deno.env.get("TIME_BUDGET_MS") ?? 125000);
+const TIME_BUDGET = Number.isFinite(budgetMs) && budgetMs > 0 ? budgetMs : 125000;
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 const NAMES: Record<number, [string, string[]][]> = {
@@ -22,6 +26,9 @@ function localName(league: number, api: string) {
   return api;
 }
 class Budget extends Error {}
+// El plan no da acceso a lo pedido (p. ej. la temporada en curso con el plan gratuito).
+class PlanLimit extends Error {}
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 const check = (r: { error: any }) => { if (r.error) throw new Error("DB: " + r.error.message); return r; };
 
@@ -46,15 +53,44 @@ Deno.serve(async (request) => {
   }
   // Un mismo worker puede atender varias ejecuciones, incluso simultáneas.
   let used = 0;
-  async function af(path: string, params: Record<string, string | number>) {
-    if (used >= MAX) throw new Budget("budget");
+  const started = Date.now();
+  const calls: number[] = [];
+  let perMinute = 10, dayLeft = Infinity;
+  // Respeta el límite por minuto de API-Football (cabeceras x-ratelimit-*) sin pasarse del tiempo.
+  async function pace() {
+    for (;;) {
+      const now = Date.now();
+      while (calls.length && calls[0] <= now - 60000) calls.shift();
+      if (calls.length < perMinute) return;
+      const wait = calls[0] + 60500 - now;
+      if (now + wait - started > TIME_BUDGET) throw new Budget("time");
+      await sleep(wait);
+    }
+  }
+  async function af(path: string, params: Record<string, string | number>, retry = true): Promise<any> {
+    if (used >= MAX || dayLeft <= 0) throw new Budget("budget");
+    await pace();
     used++;
+    calls.push(Date.now());
     const u = new URL("https://v3.football.api-sports.io/" + path);
     for (const [k, v] of Object.entries(params)) u.searchParams.set(k, String(v));
     const r = await fetch(u, { headers: { "x-apisports-key": KEY } });
+    const limit = Number(r.headers?.get?.("x-ratelimit-limit"));
+    if (Number.isSafeInteger(limit) && limit > 0) perMinute = limit;
+    const left = Number(r.headers?.get?.("x-ratelimit-requests-remaining") ?? NaN);
+    if (Number.isFinite(left)) dayLeft = left;
     const j = await r.json();
-    const errs = j.errors && (Array.isArray(j.errors) ? j.errors : Object.values(j.errors));
-    if (!r.ok || (errs && errs.length)) throw new Error("API-Football: " + JSON.stringify(j.errors ?? r.status));
+    const raw = j.errors ?? {};
+    const errs = Array.isArray(raw) ? raw : Object.values(raw);
+    const keys = Array.isArray(raw) ? [] : Object.keys(raw);
+    if ((r.status === 429 || keys.includes("rateLimit")) && retry) {
+      // Ventana por minuto agotada: llenarla y esperar a que se libere.
+      while (calls.length < perMinute) calls.push(Date.now());
+      return af(path, params, false);
+    }
+    if (keys.includes("plan")) throw new PlanLimit(String((raw as any).plan));
+    if (keys.includes("requests")) throw new Budget("day");
+    if (!r.ok || errs.length) throw new Error("API-Football: " + JSON.stringify(j.errors ?? r.status));
     return j;
   }
 
@@ -66,17 +102,31 @@ Deno.serve(async (request) => {
     const weekAgo = Date.now() - 7 * 864e5;
     if (LEAGUES.some(lg => !teams.some((t: any) => t.league === lg)) ||
         teams.some((t: any) => !t.logo || new Date(t.updated_at).getTime() < weekAgo)) {
+      const missing: number[] = [];
       for (const lg of LEAGUES) {
-        const j = await af("teams", { league: lg, season: SEASON });
+        let j;
+        try { j = await af("teams", { league: lg, season: SEASON }); } catch (e) {
+          // Sin acceso a la temporada: se siguen usando los clubes cargados (supabase/seed_teams_2026.sql).
+          if (!(e instanceof PlanLimit)) throw e;
+          out.plan = e.message;
+          if (!teams.some((t: any) => t.league === lg)) missing.push(lg);
+          continue;
+        }
         const rows = j.response.map((x: any) => ({ id: x.team.id, api_name: x.team.name, name: localName(lg, x.team.name), league: lg, logo: media(x.team.logo), updated_at: new Date().toISOString() }));
         check(await sb.from("teams").upsert(rows));
         out["teams_" + lg] = rows.length;
       }
+      if (missing.length) out.missing_teams = missing;
+      if (missing.length === LEAGUES.length) throw new Error("Sin clubes cargados: " + out.plan);
     }
     // 2. Calendario completo de las dos ligas
     let fx = 0;
     for (const lg of LEAGUES) {
-      const j = await af("fixtures", { league: lg, season: SEASON });
+      let j;
+      try { j = await af("fixtures", { league: lg, season: SEASON }); } catch (e) {
+        if (e instanceof PlanLimit) { out.plan = e.message; continue; } // plan gratuito: sin calendario
+        throw e;
+      }
       const rows = j.response.map((x: any) => ({ id: x.fixture.id, league: lg, round: x.league.round, kickoff: x.fixture.date, status: x.fixture.status.short, home_id: x.teams.home.id, away_id: x.teams.away.id, home_goals: x.goals.home, away_goals: x.goals.away, updated_at: new Date().toISOString() }));
       for (let i = 0; i < rows.length; i += 200) check(await sb.from("fixtures").upsert(rows.slice(i, i + 200)));
       fx += rows.length;
@@ -85,11 +135,21 @@ Deno.serve(async (request) => {
     // 3. Plantillas sin sincronizar en 7 días
     const { data: stale } = check(await sb.from("teams").select("id,squad_at").or(`squad_at.is.null,squad_at.lt.${new Date(weekAgo).toISOString()}`).order("squad_at", { nullsFirst: true })) as any;
     let squads = 0;
+    // Los filiales (Celta Fortuna, Real Sociedad B) comparten jugadores con el primer equipo:
+    // un jugador activo en un club de Primera se queda en Primera.
+    const { data: clubs } = check(await sb.from("teams").select("id,league")) as any;
+    const primera = (clubs ?? []).filter((c: any) => c.league === 140).map((c: any) => c.id);
+    const second = new Set((clubs ?? []).filter((c: any) => c.league === 141).map((c: any) => c.id));
     for (const t of stale) {
       if (used >= MAX - 5) break; // deja margen para estadísticas
       const j = await af("players/squads", { team: t.id });
       const list = j.response[0]?.players ?? [];
-      const rows = list.filter((p: any) => POSMAP[p.position]).map((p: any) => ({ id: p.id, name: p.name, team_id: t.id, pos: POSMAP[p.position], photo: media(p.photo), active: true, updated_at: new Date().toISOString() }));
+      let rows = list.filter((p: any) => POSMAP[p.position]).map((p: any) => ({ id: p.id, name: p.name, team_id: t.id, pos: POSMAP[p.position], photo: media(p.photo), active: true, updated_at: new Date().toISOString() }));
+      if (rows.length && second.has(t.id) && primera.length) {
+        const { data: taken } = check(await sb.from("players").select("id").in("id", rows.map((r: any) => r.id)).in("team_id", primera).eq("active", true)) as any;
+        const skip = new Set((taken ?? []).map((x: any) => x.id));
+        rows = rows.filter((r: any) => !skip.has(r.id));
+      }
       if (rows.length) {
         check(await sb.from("players").upsert(rows, { ignoreDuplicates: false }));
         check(await sb.from("players").update({ active: false }).eq("team_id", t.id).not("id", "in", `(${rows.map((r: any) => r.id).join(",")})`));
@@ -183,7 +243,7 @@ Deno.serve(async (request) => {
     // Llegar al límite de peticiones es normal durante la carga inicial: sigue en la próxima ejecución.
     out.ok = e instanceof Budget;
     out.budget = e instanceof Budget;
-    out.error = e instanceof Budget ? "Límite de peticiones de esta ejecución alcanzado; seguirá en la próxima" : String((e as Error).message ?? e);
+    out.error = e instanceof Budget ? "Límite de peticiones o de tiempo de esta ejecución alcanzado; seguirá en la próxima" : String((e as Error).message ?? e);
   }
   out.requests = used;
   await sb.from("sync_log").insert({ requests: used, summary: out });
