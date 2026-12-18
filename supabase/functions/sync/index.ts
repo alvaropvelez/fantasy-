@@ -4,7 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Sincroniza LaLiga (140) y LaLiga Hypermotion (141) desde API-Football.
 // Orden: equipos -> calendario -> plantillas caducadas -> estadísticas de partidos terminados -> entrenadores -> precios.
-const KEY = Deno.env.get("API_FOOTBALL_KEY") ?? "";
+const ENV_KEY = Deno.env.get("API_FOOTBALL_KEY") ?? "";
 const SEASON = Number(Deno.env.get("SEASON") ?? 2026);
 const configured = Number(Deno.env.get("MAX_REQUESTS") ?? 90);
 const MAX = Number.isSafeInteger(configured) && configured >= 0 ? configured : 90;
@@ -38,6 +38,12 @@ Deno.serve(async (request) => {
     allowed = !error && data === true;
   }
   if (!allowed) return new Response(null, { status: 403 });
+  // Clave de Edge o, si no hay, la guardada en Vault (api_football_key).
+  let KEY = ENV_KEY;
+  if (!KEY) {
+    const { data, error } = await sb.rpc("sync_api_key");
+    KEY = !error && typeof data === "string" ? data : "";
+  }
   // Un mismo worker puede atender varias ejecuciones, incluso simultáneas.
   let used = 0;
   async function af(path: string, params: Record<string, string | number>) {

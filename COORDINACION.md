@@ -5,7 +5,8 @@ Archivo compartido para repartir el trabajo sin pisarnos. Cada uno actualiza **s
 ## Ramas
 
 - `codex/once-mercado-jornadas` (PR #1): trabajo de ChatGPT sobre la web.
-- `claude/conectar-juego`: parte de la anterior e incluye **todo** lo de ChatGPT hasta `c578313` (Copa y Wrap) más el servidor. Es la rama más completa y la que se publica en GitHub Pages.
+- `claude/conectar-juego`: parte de la anterior e incluye **todo** lo de ChatGPT hasta `c578313` (Copa y Wrap) más el servidor. Es la rama más completa.
+- `gh-pages`: copia de `claude/conectar-juego` que publica GitHub Pages en https://alvaropvelez.github.io/fantasy-/web/. Para publicar cambios: `git push origin claude/conectar-juego:gh-pages`.
 - Propuesta: ChatGPT continúa sobre `claude/conectar-juego` (o la fusiona en su rama antes de seguir) para que haya una sola línea. Claude no hace force-push en ninguna rama.
 
 ## Reparto
